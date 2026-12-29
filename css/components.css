@@ -57,6 +57,46 @@
   display: none;
 }
 .cp-dot.is-visible { display: block; }
+
+/* Desplegable de notificaciones (campanita). Mismo patrón visual que los
+   desplegables de filtro de Adoptame: position:fixed + posición calculada
+   en JS a partir del botón que lo abre (ver positionDropdown en ui.js),
+   para no quedar recortado por ningún contenedor con overflow. */
+.cp-notif-dropdown {
+  position: fixed;
+  background: var(--cp-bg-primary);
+  border-radius: 16px;
+  box-shadow: var(--cp-shadow-card);
+  padding: 6px;
+  width: 280px;
+  max-width: calc(100vw - 32px);
+  max-height: 60vh;
+  overflow-y: auto;
+  z-index: 70;
+  display: none;
+}
+.cp-notif-dropdown.is-open { display: block; }
+.cp-notif-dropdown__empty {
+  padding: 16px 12px;
+  font-size: 13px;
+  color: var(--cp-text-secondary);
+  text-align: center;
+}
+.cp-notif-item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: none;
+  border-radius: 12px;
+  padding: 10px 12px;
+  cursor: pointer;
+}
+.cp-notif-item + .cp-notif-item { border-top: 1px solid var(--cp-alternate); }
+.cp-notif-item:hover, .cp-notif-item:active { background: var(--cp-bg-secondary); }
+.cp-notif-item__title { font-size: 13px; font-weight: 700; color: var(--cp-text-primary); }
+.cp-notif-item__meta { font-size: 12px; color: var(--cp-text-secondary); margin: 2px 0; }
+.cp-notif-item__time { font-size: 11px; color: var(--cp-navy); font-weight: 600; }
 .cp-avatar {
   width: 32px;
   height: 32px;
