@@ -81,6 +81,91 @@ const SEED = {
     { id: "s3", titulo: "Peluquería Canina", subtitulo: "Servicios de estética y cuidado", icono: "groom", activo: true, orden: 3 },
     { id: "s4", titulo: "Parques y Espacios", subtitulo: "Lugares pet-friendly cerca de ti", icono: "park", activo: true, orden: 4 },
   ],
+  // Directorio de veterinarias (sección "Veterinarias Cercanas" de Home).
+  // Datos reales relevados de directorios públicos (patas.com.uy, 1122.com.uy,
+  // guiavet.uy y sitios propios de cada clínica) a noviembre/diciembre 2026.
+  // Es un punto de partida: no es exhaustivo para las 19 departamentos
+  // todavía. La fundadora puede agregar, corregir o borrar entradas desde
+  // el panel de administración (admin.html) sin tocar código.
+  veterinarias: [
+    { id: "v1", nombre: "Agroveterinaria San Roque", departamento: "Montevideo", direccion: "Bulevar Aparicio Saravia 4638", telefono: "", sitioWeb: "", horario: "" },
+    { id: "v2", nombre: "Arambillete Dos Santos", departamento: "Montevideo", direccion: "Perú 601", telefono: "+598 2682 0225", sitioWeb: "", horario: "" },
+    { id: "v3", nombre: "Veterinaria Capurro", departamento: "Montevideo", direccion: "Uruguayana 3487", telefono: "+598 99 028 228", sitioWeb: "", horario: "" },
+    { id: "v4", nombre: "Ciudad Aventura Pet Shop", departamento: "Montevideo", direccion: "Av. José Pedro Varela 3237", telefono: "+598 2486 1339", sitioWeb: "", horario: "" },
+    { id: "v5", nombre: "Clínica Veterinaria Agatha", departamento: "Montevideo", direccion: "Paysandú 1075", telefono: "+598 2902 6495", sitioWeb: "", horario: "" },
+    { id: "v6", nombre: "Clínica Veterinaria Millán", departamento: "Montevideo", direccion: "Av. Millán 3396", telefono: "+598 2200 2912", sitioWeb: "", horario: "" },
+    { id: "v7", nombre: "Veterinaria Concepción", departamento: "Montevideo", direccion: "Av. General Rivera 4721", telefono: "+598 2619 1517", sitioWeb: "", horario: "" },
+    { id: "v8", nombre: "Corazón Azul", departamento: "Montevideo", direccion: "Alicante 2000", telefono: "+598 2480 5356", sitioWeb: "", horario: "" },
+    { id: "v9", nombre: "D+Cotas", departamento: "Montevideo", direccion: "25 de Mayo", telefono: "+598 2916 6921", sitioWeb: "", horario: "" },
+    { id: "v10", nombre: "Dr. Daniel Rossi", departamento: "Montevideo", direccion: "Luis de la Torre 880", telefono: "+598 2710 0077", sitioWeb: "", horario: "" },
+    { id: "v11", nombre: "Dra. Patricia Infante", departamento: "Montevideo", direccion: "Av. Luis Alberto de Herrera 1611", telefono: "+598 99 884 216", sitioWeb: "", horario: "" },
+    { id: "v12", nombre: "Veterinaria Encina", departamento: "Montevideo", direccion: "Durazno 1650", telefono: "+598 2411 0979", sitioWeb: "", horario: "" },
+    { id: "v13", nombre: "La Clínica", departamento: "Montevideo", direccion: "", telefono: "+598 2628 7135", sitioWeb: "", horario: "" },
+    { id: "v14", nombre: "Veterinaria La Hacienda", departamento: "Montevideo", direccion: "Av. Luis Alberto de Herrera 1557", telefono: "+598 2622 6219", sitioWeb: "", horario: "" },
+    { id: "v15", nombre: "La Mascota", departamento: "Montevideo", direccion: "Simón Bolívar 1161", telefono: "+598 2709 3002", sitioWeb: "", horario: "" },
+    { id: "v16", nombre: "La Mascota y su Contexto", departamento: "Montevideo", direccion: "Av. Brasil 2807", telefono: "+598 2707 6252", sitioWeb: "", horario: "" },
+    { id: "v17", nombre: "Latidos", departamento: "Montevideo", direccion: "Ruperto Pérez Martínez 1099", telefono: "+598 2307 5331", sitioWeb: "", horario: "" },
+    { id: "v18", nombre: "Veterinaria Lola", departamento: "Montevideo", direccion: "Mercedes 908", telefono: "+598 2900 8761", sitioWeb: "", horario: "" },
+    { id: "v19", nombre: "Perro Berro", departamento: "Montevideo", direccion: "Pedro Francisco Berro 1339", telefono: "+598 2706 4643", sitioWeb: "", horario: "" },
+    { id: "v20", nombre: "Pet Móvil", departamento: "Montevideo", direccion: "Magariños Cervantes 2154", telefono: "+598 2486 6789", sitioWeb: "", horario: "" },
+    { id: "v21", nombre: "Veterinaria Piccioli", departamento: "Montevideo", direccion: "Av. 8 de Octubre 4720", telefono: "+598 2513 2836", sitioWeb: "", horario: "" },
+    { id: "v22", nombre: "Quirón II", departamento: "Montevideo", direccion: "Av. Mariscal Francisco Solano López 1428", telefono: "+598 2613 0443", sitioWeb: "", horario: "" },
+    { id: "v23", nombre: "Shopping Vet", departamento: "Montevideo", direccion: "Av. Luis Alberto de Herrera 3303", telefono: "+598 2628 4111", sitioWeb: "", horario: "" },
+    { id: "v24", nombre: "SIPET", departamento: "Montevideo", direccion: "Av. General San Martín 3153", telefono: "+598 2204 0607", sitioWeb: "", horario: "" },
+    { id: "v25", nombre: "Veterinaria Totoral", departamento: "Montevideo", direccion: "Av. Agraciada 3641", telefono: "+598 2306 0524", sitioWeb: "", horario: "" },
+    { id: "v26", nombre: "Veterinaria Azul", departamento: "Montevideo", direccion: "Av. Millán 4317", telefono: "+598 2309 9634", sitioWeb: "", horario: "" },
+    { id: "v27", nombre: "Veterinaria Carapé", departamento: "Montevideo", direccion: "Ana Monterroso de Lavalleja 2050", telefono: "+598 2400 9851", sitioWeb: "", horario: "" },
+    { id: "v28", nombre: "Veterinaria Colas y Patas", departamento: "Montevideo", direccion: "Bulevar José Batlle y Ordóñez", telefono: "+598 91 239 328", sitioWeb: "", horario: "" },
+    { id: "v29", nombre: "Veterinaria La Choza", departamento: "Montevideo", direccion: "Av. Millán", telefono: "+598 2202 6931", sitioWeb: "", horario: "" },
+    { id: "v30", nombre: "Veterinaria Las Garzas", departamento: "Montevideo", direccion: "Goes 2403", telefono: "+598 2401 4343", sitioWeb: "", horario: "" },
+    { id: "v31", nombre: "Veterinaria Nueva Italia", departamento: "Montevideo", direccion: "Av. Italia", telefono: "+598 2507 9000", sitioWeb: "", horario: "" },
+    { id: "v32", nombre: "Veterinaria Río", departamento: "Montevideo", direccion: "Av. General Eugenio Garzón", telefono: "+598 2320 9826", sitioWeb: "", horario: "" },
+    { id: "v33", nombre: "Clínica Veterinaria El Rastro", departamento: "Montevideo", direccion: "Av. Libertador Brigadier Gral. Lavalleja 1630", telefono: "", sitioWeb: "", horario: "" },
+    { id: "v34", nombre: "Clínica Veterinaria Pocitos", departamento: "Montevideo", direccion: "Ramón Masini 3340", telefono: "", sitioWeb: "", horario: "" },
+    { id: "v35", nombre: "Puntovet", departamento: "Montevideo", direccion: "Juan María Pérez 2906", telefono: "", sitioWeb: "", horario: "" },
+    { id: "v36", nombre: "Veterinaria La Pastora", departamento: "Maldonado", direccion: "Av. Italia esq. Rimas, Punta del Este", telefono: "+598 4249 5599", sitioWeb: "https://veterinarialapastora.com.uy/", horario: "Lunes a sábado 10:00–19:00 (domingo solo emergencias)" },
+    { id: "v37", nombre: "Veterinaria Maldonado", departamento: "Maldonado", direccion: "Maldonado", telefono: "+598 4223 1017", sitioWeb: "", horario: "" },
+    { id: "v38", nombre: "Veterinaria Aiguá", departamento: "Maldonado", direccion: "Av. Aiguá", telefono: "", sitioWeb: "", horario: "" },
+    { id: "v39", nombre: "Consultorio Veterinario Dr. Monterroso", departamento: "Maldonado", direccion: "", telefono: "", sitioWeb: "", horario: "" },
+    { id: "v40", nombre: "Veterinaria Parada 5", departamento: "Maldonado", direccion: "", telefono: "", sitioWeb: "", horario: "" },
+    { id: "v41", nombre: "Agro Barraca Los Orientales", departamento: "Tacuarembó", direccion: "José Pedro Varela 278, Tacuarembó", telefono: "", sitioWeb: "", horario: "" },
+    { id: "v42", nombre: "Clínica y Acuario Mundo de Mascotas", departamento: "Tacuarembó", direccion: "Varela 278 esq. 25 de Agosto, Tacuarembó", telefono: "+598 99 955 445", sitioWeb: "", horario: "Urgencias las 24 hs" },
+    { id: "v43", nombre: "Veterinaria Meirelles", departamento: "Tacuarembó", direccion: "18 de Julio 355 bis, Tacuarembó", telefono: "", sitioWeb: "", horario: "" },
+    { id: "v44", nombre: "Veterinaria Artigas", departamento: "Salto", direccion: "Artigas 1599, Salto", telefono: "+598 92 505 154", sitioWeb: "", horario: "Urgencias" },
+    { id: "v45", nombre: "Veterinaria Amancia", departamento: "Salto", direccion: "Intendente Orestes Lanza 619, Salto", telefono: "", sitioWeb: "", horario: "Emergencias las 24 hs" },
+    { id: "v46", nombre: "Clínica Veterinaria El Nogal", departamento: "Salto", direccion: "Joaquín Suárez 1481, Salto", telefono: "+598 99 059 252", sitioWeb: "", horario: "Urgencias en atención clínica" },
+    { id: "v47", nombre: "Huellitas Clínica Veterinaria", departamento: "Paysandú", direccion: "José Pedro Varela 675, Paysandú", telefono: "+598 99 800 170", sitioWeb: "", horario: "Urgencias las 24 hs" },
+    { id: "v48", nombre: "Agroveterinaria Animalitos", departamento: "Paysandú", direccion: "Sarandí 1583, Paysandú", telefono: "", sitioWeb: "", horario: "Servicio mutual y urgencias" },
+    { id: "v49", nombre: "Veterinaria Mi Mascota", departamento: "Paysandú", direccion: "Leandro Gómez 1163, Paysandú", telefono: "", sitioWeb: "", horario: "" },
+    { id: "v50", nombre: "Clínica Veterinaria La Pituca", departamento: "Rivera", direccion: "Faustino Carámbula 1071, Rivera", telefono: "", sitioWeb: "", horario: "Peluquería canina con transporte" },
+    { id: "v51", nombre: "Veterinaria El Rastro", departamento: "Rivera", direccion: "Guido Machado Brum 2476 esq. José Serafín García, Rivera", telefono: "", sitioWeb: "", horario: "" },
+    { id: "v52", nombre: "Servicio Veterinario Fernando de los Santos", departamento: "Artigas", direccion: "Prof. Aníbal Alvez, Artigas", telefono: "", sitioWeb: "", horario: "Urgencias las 24 hs" },
+    { id: "v53", nombre: "Guazunambí", departamento: "Cerro Largo", direccion: "Colón 629, Melo", telefono: "", sitioWeb: "", horario: "" },
+    { id: "v54", nombre: "Veterinaria La Plaza", departamento: "Treinta y Tres", direccion: "Lavalleja esq. Juan A. 1464, Treinta y Tres", telefono: "", sitioWeb: "", horario: "" },
+  ],
+  // Mapa de parques, plazas y playas pet-friendly (sección "Parques y
+  // Espacios" de Home). Relevado de fuentes públicas (Intendencia de
+  // Montevideo, entrepatas.uy, notas de prensa sobre playas habilitadas
+  // para mascotas). Las coordenadas son aproximadas (centro de la zona, no
+  // un punto exacto): sirven para ubicar el pin en el mapa y se pueden
+  // afinar más adelante desde el panel de administración.
+  espacios: [
+    { id: "e1", nombre: "Parque Rodó", tipo: "parque", departamento: "Montevideo", zona: "Barrio Parque Rodó", lat: -34.9113, lng: -56.1627, descripcion: "Parque histórico junto a la rambla, con lago y espacios verdes amplios para pasear." },
+    { id: "e2", nombre: "Parque Batlle", tipo: "parque", departamento: "Montevideo", zona: "Barrio Parque Batlle, frente al Estadio Centenario", lat: -34.8958, lng: -56.1517, descripcion: "Uno de los parques más grandes de Montevideo, con grandes extensiones de césped." },
+    { id: "e3", nombre: "Parque Capurro", zona: "Barrio Capurro", tipo: "parque", departamento: "Montevideo", lat: -34.8958, lng: -56.2068, descripcion: "Parque costero sobre la bahía, con área de juegos y caminerías." },
+    { id: "e4", nombre: "Parque del Prado", tipo: "parque", departamento: "Montevideo", zona: "Barrio Prado", lat: -34.8733, lng: -56.1963, descripcion: "Uno de los pulmones verdes más grandes de la ciudad, con el Rosedal y amplias zonas arboladas." },
+    { id: "e5", nombre: "Parque Rivera", tipo: "parque", departamento: "Montevideo", zona: "Malvín Norte", lat: -34.8711, lng: -56.1264, descripcion: "Parque de barrio con espacios abiertos, ideal para paseos cortos." },
+    { id: "e6", nombre: "Parque Canino Rambla de Punta Carretas", tipo: "parque", departamento: "Montevideo", zona: "Rambla de Punta Carretas", lat: -34.9173, lng: -56.1538, descripcion: "Espacio habilitado por la Intendencia de Montevideo para que los perros puedan estar sueltos." },
+    { id: "e7", nombre: "Playa Miramar", tipo: "playa", departamento: "Montevideo", zona: "Acceso por Rambla hacia el Arroyo Carrasco", lat: -34.9020, lng: -56.0730, descripcion: "Playa habilitada para pasear con mascotas (fuera de las zonas de baño)." },
+    { id: "e8", nombre: "Puerto del Buceo", tipo: "playa", departamento: "Montevideo", zona: "Barrio Buceo", lat: -34.9115, lng: -56.1304, descripcion: "Zona costera pet-friendly cerca del puerto deportivo." },
+    { id: "e9", nombre: "Playa Mansa", tipo: "playa", departamento: "Maldonado", zona: "Punta del Este, entre paradas 39 y 40", lat: -34.9608, lng: -54.9500, descripcion: "Sector habilitado para mascotas en la Playa Mansa de Punta del Este." },
+    { id: "e10", nombre: "Playa Brava", tipo: "playa", departamento: "Maldonado", zona: "Punta del Este, entre paradas 25, 26 y 27", lat: -34.9679, lng: -54.9333, descripcion: "Sector habilitado para mascotas en la Playa Brava de Punta del Este." },
+    { id: "e11", nombre: "Balneario Buenos Aires", tipo: "playa", departamento: "Maldonado", zona: "Entre calle 13 y calle 20", lat: -34.8167, lng: -55.0167, descripcion: "Playa pet-friendly sobre la costa de Maldonado." },
+    { id: "e12", nombre: "Piriápolis", tipo: "playa", departamento: "Maldonado", zona: "Rambla de los Argentinos, entre Av. Artigas y Julián Laguna", lat: -34.8669, lng: -55.2535, descripcion: "Tramo de playa habilitado para mascotas en Piriápolis." },
+    { id: "e13", nombre: "La Paloma — Playa del Faro", tipo: "playa", departamento: "Rocha", zona: "Sector del faro y frente a Plaza España", lat: -34.6333, lng: -54.1667, descripcion: "Playa pet-friendly en La Paloma." },
+    { id: "e14", nombre: "La Pedrera", tipo: "playa", departamento: "Rocha", zona: "Playa de rocas entre Playa del Barco y el desplayado", lat: -34.6167, lng: -54.1167, descripcion: "Playa rocosa habilitada para mascotas." },
+    { id: "e15", nombre: "Playa La Aguada", tipo: "playa", departamento: "Rocha", zona: "Zona conocida como El Muralloncito", lat: -34.5700, lng: -54.2300, descripcion: "Playa pet-friendly en la zona de La Aguada." },
+  ],
 };
 
 // Tips de cuidado para perros/gatos que se muestran en el carrusel de Home
@@ -362,6 +447,108 @@ export async function deleteService(id) {
   }
   const data = readLocal();
   data.services = data.services.filter((x) => x.id !== id);
+  writeLocal(data);
+}
+
+// =========================================================
+// Directorio de veterinarias (página veterinarias.html, accesible desde
+// Home > "Veterinarias Cercanas") y mapa de espacios pet-friendly (página
+// parques.html, accesible desde Home > "Parques y Espacios"). Mismo
+// patrón que campaigns/servicios: editable desde admin.html.
+// =========================================================
+function sortByNombre(arr) {
+  return [...arr].sort((a, b) => (a.nombre || "").localeCompare(b.nombre || "", "es"));
+}
+
+export async function getVeterinarias({ departamento } = {}) {
+  let list;
+  if (isFirebaseConfigured) {
+    const fb = await getFirebase();
+    const snap = await fb.getDocs(fb.collection(fb.db, "veterinarias"));
+    list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  } else {
+    list = readLocal().veterinarias;
+  }
+  if (departamento && departamento !== "Todos") {
+    list = list.filter((v) => v.departamento === departamento);
+  }
+  return sortByNombre(list);
+}
+export async function addVeterinaria(v) {
+  if (isFirebaseConfigured) {
+    const fb = await getFirebase();
+    await fb.addDoc(fb.collection(fb.db, "veterinarias"), v);
+    return;
+  }
+  const data = readLocal();
+  data.veterinarias.push({ id: newLocalId("v"), ...v });
+  writeLocal(data);
+}
+export async function updateVeterinaria(id, patch) {
+  if (isFirebaseConfigured) {
+    const fb = await getFirebase();
+    await fb.updateDoc(fb.doc(fb.db, "veterinarias", id), patch);
+    return;
+  }
+  const data = readLocal();
+  const v = data.veterinarias.find((x) => x.id === id);
+  if (v) Object.assign(v, patch);
+  writeLocal(data);
+}
+export async function deleteVeterinaria(id) {
+  if (isFirebaseConfigured) {
+    const fb = await getFirebase();
+    await fb.deleteDoc(fb.doc(fb.db, "veterinarias", id));
+    return;
+  }
+  const data = readLocal();
+  data.veterinarias = data.veterinarias.filter((x) => x.id !== id);
+  writeLocal(data);
+}
+
+export async function getEspacios({ departamento } = {}) {
+  let list;
+  if (isFirebaseConfigured) {
+    const fb = await getFirebase();
+    const snap = await fb.getDocs(fb.collection(fb.db, "espacios"));
+    list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  } else {
+    list = readLocal().espacios;
+  }
+  if (departamento && departamento !== "Todos") {
+    list = list.filter((e) => e.departamento === departamento);
+  }
+  return sortByNombre(list);
+}
+export async function addEspacio(e) {
+  if (isFirebaseConfigured) {
+    const fb = await getFirebase();
+    await fb.addDoc(fb.collection(fb.db, "espacios"), e);
+    return;
+  }
+  const data = readLocal();
+  data.espacios.push({ id: newLocalId("e"), ...e });
+  writeLocal(data);
+}
+export async function updateEspacio(id, patch) {
+  if (isFirebaseConfigured) {
+    const fb = await getFirebase();
+    await fb.updateDoc(fb.doc(fb.db, "espacios", id), patch);
+    return;
+  }
+  const data = readLocal();
+  const e = data.espacios.find((x) => x.id === id);
+  if (e) Object.assign(e, patch);
+  writeLocal(data);
+}
+export async function deleteEspacio(id) {
+  if (isFirebaseConfigured) {
+    const fb = await getFirebase();
+    await fb.deleteDoc(fb.doc(fb.db, "espacios", id));
+    return;
+  }
+  const data = readLocal();
+  data.espacios = data.espacios.filter((x) => x.id !== id);
   writeLocal(data);
 }
 
