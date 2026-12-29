@@ -45,6 +45,23 @@
   .ef-card__actions { display: flex; gap: 8px; flex-wrap: wrap; }
   .ef-card__actions .cp-btn { width: auto; padding: 9px 14px; font-size: 12px; }
   .ef-report-link { background: none; border: none; color: var(--cp-text-secondary); font-size: 11px; text-decoration: underline; padding: 4px; margin-top: 4px; }
+
+  .sighting-search { display: flex; gap: 8px; margin-bottom: 8px; }
+  .sighting-search .cp-field { margin-bottom: 0; flex: 1; min-width: 0; }
+  .sighting-search .cp-btn { width: auto; flex-shrink: 0; white-space: nowrap; }
+  .sighting-results { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; max-height: 160px; overflow-y: auto; }
+  .sighting-result {
+    text-align: left; background: var(--cp-bg-secondary); border: none; border-radius: 10px;
+    padding: 10px 12px; font-size: 13px; color: var(--cp-navy); cursor: pointer;
+  }
+  .sighting-result:hover, .sighting-result.is-selected { background: var(--cp-accent-mint-30, var(--cp-bg-secondary)); }
+  .sighting-hint { font-size: 11px; color: var(--cp-text-secondary); margin: 2px 0 10px; }
+  .sighting-selected {
+    font-size: 12px; font-weight: 700; color: var(--cp-navy); background: var(--cp-accent-coral-30);
+    border-radius: 10px; padding: 8px 10px; margin-bottom: 8px;
+  }
+  #sighting-map { height: 180px; border-radius: var(--cp-radius-card); overflow: hidden; margin-bottom: 4px; }
+  #sighting-map.is-disabled { opacity: 0.4; pointer-events: none; }
 </style>
 </head>
 <body>
@@ -94,6 +111,31 @@
     </div>
   </div>
 
+  <!-- Modal: "Creo que la vi" (buscar dirección/lugar o tocar el mapa) -->
+  <div class="cp-modal-overlay" id="sighting-modal">
+    <div class="cp-modal">
+      <div class="cp-modal__title">¿Dónde creés haberla visto?</div>
+      <div class="cp-modal__subtitle">Buscá una dirección, esquina o lugar (ej: "Shopping Montevideo", "18 de Julio y Yaguarón"), o tocá directo en el mapa.</div>
+
+      <div class="sighting-search">
+        <input class="cp-field" id="sighting-search-input" placeholder="Dirección, esquina o lugar..." />
+        <button type="button" class="cp-btn cp-btn--outline-navy cp-btn--sm" id="sighting-search-btn">Buscar</button>
+      </div>
+      <div id="sighting-results" class="sighting-results"></div>
+
+      <div id="sighting-map"></div>
+      <div class="sighting-hint" id="sighting-map-hint">También podés tocar directamente en el mapa para marcar el lugar.</div>
+      <div class="sighting-selected" id="sighting-selected" style="display:none;"></div>
+
+      <textarea class="cp-field" id="sighting-comentario" placeholder="Comentario (opcional): ej. la vi cruzando la calle, asustada, etc." style="min-height:56px;"></textarea>
+
+      <div class="cp-modal__actions">
+        <button type="button" class="cp-btn cp-btn--outline-navy" id="sighting-cancel">Cancelar</button>
+        <button type="button" class="cp-btn cp-btn--mint" id="sighting-confirm" disabled>Confirmar ubicación</button>
+      </div>
+    </div>
+  </div>
+
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script type="module">
     import { requireAuth } from "./js/auth-guard.js";
@@ -104,7 +146,10 @@
     let currentEstado = "perdida";
     let currentUser = null;
     let currentReportPostId = null;
-    let awaitingMapClickFor = null;
+
+    let sightingMap, sightingMarker, sightingMapReady = false;
+    let currentSightingPostId = null;
+    let selectedSighting = null; // { lat, lng, label }
 
     function pawIcon() {
       return `<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="6" cy="7" r="2"/><circle cx="11" cy="4.5" r="2"/><circle cx="16" cy="5.5" r="2"/><circle cx="20" cy="9.5" r="2"/><path d="M12 10c-4 0-7 3-7 6.2 0 2 1.6 3.3 3.5 3.3 1.2 0 1.8-.5 3.5-.5s2.3.5 3.5.5c1.9 0 3.5-1.3 3.5-3.3C19 13 16 10 12 10Z"/></svg>`;
@@ -119,16 +164,6 @@
           maxZoom: 18,
         }).addTo(map);
         markersLayer = L.layerGroup().addTo(map);
-
-        map.on("click", async (e) => {
-          if (!awaitingMapClickFor) return;
-          const { lat, lng } = e.latlng;
-          await addLocationUpdate(awaitingMapClickFor, { lat, lng, comentario: "Posible avistamiento (comunidad)" });
-          showToast("¡Gracias! Agregamos tu avistamiento al mapa.");
-          awaitingMapClickFor = null;
-          document.body.style.cursor = "";
-          await loadPosts();
-        });
         mapReady = true;
       } catch (err) {
         // El resto de la pantalla (lista de casos) sigue funcionando igual
@@ -157,7 +192,7 @@
           marker.bindPopup(`<strong>${post.nombreMascota}</strong><br>${post.zona || ""}`);
           (post.historialUbicaciones || []).forEach((h) => {
             L.circleMarker([h.lat, h.lng], { radius: 6, color: "#fff", weight: 2, fillColor: "#F9CF58", fillOpacity: 0.9 })
-              .bindPopup(`Posible avistamiento de ${post.nombreMascota}`)
+              .bindPopup(`<strong>Posible avistamiento de ${post.nombreMascota}</strong>${h.comentario ? "<br>" + h.comentario : ""}`)
               .addTo(markersLayer);
           });
         });
@@ -193,11 +228,7 @@
       }).join("");
 
       list.querySelectorAll("[data-sighting]").forEach((btn) => btn.addEventListener("click", () => {
-        if (!mapReady) { showToast("El mapa no está disponible ahora mismo"); return; }
-        awaitingMapClickFor = btn.dataset.sighting;
-        document.body.style.cursor = "crosshair";
-        document.getElementById("ef-map").scrollIntoView({ behavior: "smooth", block: "center" });
-        showToast("Tocá el mapa en el lugar donde creés haberla visto");
+        openSightingModal(btn.dataset.sighting);
       }));
       list.querySelectorAll("[data-found]").forEach((btn) => btn.addEventListener("click", async () => {
         if (!confirm("¿Marcar esta mascota como encontrada?")) return;
@@ -210,6 +241,115 @@
         document.getElementById("report-modal").classList.add("is-open");
       }));
     }
+
+    // --- Modal "Creo que la vi": buscar dirección/lugar o tocar el mapa ---
+
+    function resetSightingSelection() {
+      selectedSighting = null;
+      document.getElementById("sighting-confirm").disabled = true;
+      document.getElementById("sighting-selected").style.display = "none";
+      document.querySelectorAll(".sighting-result").forEach((el) => el.classList.remove("is-selected"));
+    }
+
+    function selectSightingLocation(lat, lng, label) {
+      selectedSighting = { lat, lng, label: label || "" };
+      document.getElementById("sighting-confirm").disabled = false;
+      const selectedEl = document.getElementById("sighting-selected");
+      selectedEl.style.display = "block";
+      selectedEl.textContent = "📍 Ubicación elegida" + (label ? ": " + label : "");
+      if (sightingMapReady) {
+        if (sightingMarker) sightingMarker.setLatLng([lat, lng]);
+        else sightingMarker = L.marker([lat, lng], { draggable: true }).addTo(sightingMap);
+        sightingMarker.on("dragend", () => {
+          const p = sightingMarker.getLatLng();
+          selectSightingLocation(p.lat, p.lng, "");
+        });
+        sightingMap.setView([lat, lng], 15);
+      }
+    }
+
+    function initSightingMap() {
+      if (sightingMapReady || typeof L === "undefined") return;
+      try {
+        sightingMap = L.map("sighting-map", { zoomControl: false }).setView([-34.9011, -56.1645], 12);
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          attribution: "&copy; OpenStreetMap",
+          maxZoom: 18,
+        }).addTo(sightingMap);
+        sightingMap.on("click", (e) => {
+          selectSightingLocation(e.latlng.lat, e.latlng.lng, "");
+        });
+        sightingMapReady = true;
+      } catch (err) {
+        document.getElementById("sighting-map").classList.add("is-disabled");
+        document.getElementById("sighting-map-hint").textContent = "El mapa no está disponible ahora: buscá la dirección o lugar arriba y elegilo de la lista.";
+        sightingMapReady = false;
+      }
+    }
+
+    async function geocodeSearch(query) {
+      const resultsEl = document.getElementById("sighting-results");
+      resultsEl.innerHTML = `<div style="font-size:12px;color:var(--cp-text-secondary);padding:4px;">Buscando...</div>`;
+      try {
+        const url = "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&countrycodes=uy&accept-language=es&q=" + encodeURIComponent(query);
+        const res = await fetch(url);
+        const data = await res.json();
+        if (!data.length) {
+          resultsEl.innerHTML = `<div style="font-size:12px;color:var(--cp-text-secondary);padding:4px;">No encontramos resultados. Probá con otro texto o tocá el mapa.</div>`;
+          return;
+        }
+        resultsEl.innerHTML = "";
+        data.forEach((item) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "sighting-result";
+          btn.textContent = item.display_name;
+          btn.addEventListener("click", () => {
+            document.querySelectorAll(".sighting-result").forEach((el) => el.classList.remove("is-selected"));
+            btn.classList.add("is-selected");
+            selectSightingLocation(parseFloat(item.lat), parseFloat(item.lon), item.display_name);
+          });
+          resultsEl.appendChild(btn);
+        });
+      } catch (err) {
+        resultsEl.innerHTML = `<div style="font-size:12px;color:var(--cp-text-secondary);padding:4px;">No pudimos buscar ahora (revisá tu conexión). Podés tocar el mapa directamente.</div>`;
+      }
+    }
+
+    function openSightingModal(postId) {
+      currentSightingPostId = postId;
+      resetSightingSelection();
+      document.getElementById("sighting-search-input").value = "";
+      document.getElementById("sighting-results").innerHTML = "";
+      document.getElementById("sighting-comentario").value = "";
+      document.getElementById("sighting-modal").classList.add("is-open");
+      initSightingMap();
+      if (sightingMapReady) setTimeout(() => sightingMap.invalidateSize(), 50);
+    }
+
+    document.getElementById("sighting-search-btn").addEventListener("click", () => {
+      const q = document.getElementById("sighting-search-input").value.trim();
+      if (q) geocodeSearch(q);
+    });
+    document.getElementById("sighting-search-input").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        const q = e.target.value.trim();
+        if (q) geocodeSearch(q);
+      }
+    });
+    document.getElementById("sighting-cancel").addEventListener("click", () => {
+      document.getElementById("sighting-modal").classList.remove("is-open");
+    });
+    document.getElementById("sighting-confirm").addEventListener("click", async () => {
+      if (!selectedSighting) return;
+      const comentario = document.getElementById("sighting-comentario").value.trim()
+        || "Posible avistamiento (comunidad)" + (selectedSighting.label ? ": " + selectedSighting.label : "");
+      await addLocationUpdate(currentSightingPostId, { lat: selectedSighting.lat, lng: selectedSighting.lng, comentario });
+      document.getElementById("sighting-modal").classList.remove("is-open");
+      showToast("¡Gracias! Agregamos tu avistamiento al mapa.");
+      await loadPosts();
+    });
 
     document.querySelectorAll(".ef-tab").forEach((tab) => {
       tab.addEventListener("click", () => {
