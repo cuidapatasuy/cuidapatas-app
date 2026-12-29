@@ -90,6 +90,7 @@
           <input type="hidden" id="promo-id" />
           <input class="cp-field" id="promo-titulo" placeholder="Título (ej: Campaña de esterilización)" required />
           <input class="cp-field" id="promo-subtitulo" placeholder="Subtítulo (ej: Noviembre — turnos limitados)" required />
+          <select class="cp-field" id="promo-tag" style="margin-bottom:10px;"></select>
           <div class="form-row">
             <select class="cp-field" id="promo-color">
               <option value="mint">Color: verde menta</option>
@@ -241,7 +242,7 @@
     import { requireAuth } from "./js/auth-guard.js";
     import { renderTopbar, showToast } from "./js/ui.js";
     import {
-      isAdmin, isFirebaseConfigured,
+      isAdmin, isFirebaseConfigured, CAMPAIGN_TAGS,
       getAllCampaigns, addCampaign, updateCampaign, deleteCampaign,
       getAllServices, addService, updateService, deleteService,
       getVeterinarias, addVeterinaria, updateVeterinaria, deleteVeterinaria,
@@ -321,6 +322,15 @@
       });
 
       // ---------- Promociones ----------
+      // El desplegable de etiquetas se arma una sola vez a partir de
+      // CAMPAIGN_TAGS (misma lista que usa home.html para mostrar el texto),
+      // así nunca quedan desincronizados.
+      document.getElementById("promo-tag").innerHTML = CAMPAIGN_TAGS
+        .map((t) => `<option value="${t.value}">${t.label}</option>`).join("");
+      function tagLabel(value) {
+        return CAMPAIGN_TAGS.find((t) => t.value === value)?.label || "";
+      }
+
       async function loadPromos() {
         const promos = await getAllCampaigns();
         const list = document.getElementById("promo-list");
@@ -328,7 +338,7 @@
           <div class="item-row ${p.activo ? "" : "is-inactive"}">
             <div class="item-row__swatch ${p.color}"></div>
             <div class="item-row__body">
-              <div class="item-row__title">${p.titulo}</div>
+              <div class="item-row__title">${p.titulo}${p.tag ? ` · <span class="cp-muted" style="font-weight:400;">${tagLabel(p.tag)}</span>` : ""}</div>
               <div class="item-row__subtitle">${p.subtitulo}</div>
             </div>
             <div class="item-row__actions">
@@ -343,6 +353,7 @@
           document.getElementById("promo-id").value = p.id;
           document.getElementById("promo-titulo").value = p.titulo;
           document.getElementById("promo-subtitulo").value = p.subtitulo;
+          document.getElementById("promo-tag").value = p.tag || "";
           document.getElementById("promo-color").value = p.color;
           document.getElementById("promo-orden").value = p.orden ?? 1;
           document.getElementById("promo-activo").checked = !!p.activo;
@@ -372,6 +383,7 @@
         const payload = {
           titulo: document.getElementById("promo-titulo").value.trim(),
           subtitulo: document.getElementById("promo-subtitulo").value.trim(),
+          tag: document.getElementById("promo-tag").value,
           color: document.getElementById("promo-color").value,
           orden: Number(document.getElementById("promo-orden").value) || 1,
           activo: document.getElementById("promo-activo").checked,

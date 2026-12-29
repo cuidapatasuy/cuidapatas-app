@@ -2,7 +2,7 @@
 <html lang="es-UY">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
 <title>CuidaPatas — Inicio</title>
 <link rel="manifest" href="manifest.json" />
 <meta name="theme-color" content="#28415F" />
@@ -146,7 +146,7 @@
   <script type="module">
     import { requireAuth } from "./js/auth-guard.js";
     import { renderTopbar, renderBottomNav, showToast } from "./js/ui.js";
-    import { getCampaigns, getCareTips, getServices, isAdmin } from "./js/store.js";
+    import { getCampaigns, getCareTips, getServices, isAdmin, CAMPAIGN_TAGS } from "./js/store.js";
 
     const ICONS = {
       vet: { cls: "svc-icon--vet", svg: `<path d="M8 3v4M5 5h6"/><path d="M12 21c-4 0-7-2.5-7-6.5C5 10 8 7 8 7h8s3 3 3 7.5C19 18.5 16 21 12 21Z"/>` },
@@ -171,8 +171,10 @@
 
       let slides;
       if (campaigns.length) {
+        const tagLabel = (value) => CAMPAIGN_TAGS.find((t) => t.value === value)?.label || "";
         slides = campaigns.map((c) => `
           <div class="carousel-slide ${c.color}">
+            ${c.tag ? `<div class="tip-tag">${tagLabel(c.tag)}</div>` : ""}
             <h3>${c.titulo}</h3>
             <p>${c.subtitulo}</p>
           </div>`);
