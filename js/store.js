@@ -16,7 +16,7 @@ import { getFirebase, isFirebaseConfigured } from "./firebase.js";
 const LS_KEY = "cuidapatas_preview_v1";
 
 // Sólo esta cuenta ve y puede usar el panel de administración (Home).
-export const ADMIN_EMAIL = "silvinabetarte_@outlook.com";
+export const ADMIN_EMAIL = "cuidapatasuy@gmail.com";
 export function isAdmin(user) {
   return !!user && !!user.email && user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase();
 }
@@ -30,6 +30,13 @@ const SEED = {
   // mostrar la lista en "Cuenta"; no se usa para nada más).
   bloqueados: [],
   notifications: { home: true, adoptame: true, encontrame: true, cuenta: false },
+  // Preferencias del usuario (menú hamburguesa → "Notificaciones y sonido").
+  // Distinto de "notifications" de arriba (que es el punto rojo por
+  // sección): esto es si la persona quiere recibir notificaciones/sonido
+  // en general. Hoy no hay push ni sonido real conectado todavía (ver
+  // evaluacion-v1.md), así que por ahora sólo se guarda la preferencia
+  // para aplicarla cuando se conecte.
+  notifPrefs: { notificaciones: true, sonido: true },
   favorites: [],
   misMascotas: [],
   encontramePosts: [],
@@ -292,6 +299,33 @@ export async function getNotificationState() {
 export async function markSectionVisited(section) {
   const data = readLocal();
   data.notifications[section] = false;
+  writeLocal(data);
+}
+
+// ---------- Preferencias: notificaciones y sonido (menú hamburguesa) ----------
+export async function getNotifPrefs() {
+  if (isFirebaseConfigured) {
+    const fb = await getFirebase();
+    const user = fb.auth.currentUser;
+    if (!user) return { notificaciones: true, sonido: true };
+    const snap = await fb.getDoc(fb.doc(fb.db, "usuarios", user.uid));
+    const data = snap.exists() ? snap.data() : {};
+    return { notificaciones: data.notifPrefs?.notificaciones ?? true, sonido: data.notifPrefs?.sonido ?? true };
+  }
+  const data = readLocal();
+  return data.notifPrefs || { notificaciones: true, sonido: true };
+}
+export async function setNotifPrefs(prefs) {
+  if (isFirebaseConfigured) {
+    const fb = await getFirebase();
+    const user = fb.auth.currentUser;
+    if (user) {
+      await fb.setDoc(fb.doc(fb.db, "usuarios", user.uid), { notifPrefs: prefs }, { merge: true });
+    }
+    return;
+  }
+  const data = readLocal();
+  data.notifPrefs = prefs;
   writeLocal(data);
 }
 
