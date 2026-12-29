@@ -298,24 +298,43 @@ export async function deleteAccount() {
 // desde la última vez que entraste a Encuéntrame. Home, Adoptame y Cuenta
 // todavía no tienen definido qué cuenta como "novedad", así que quedan
 // apagados en vez de mostrar un punto rojo que no significa nada real.
+// Devuelve la lista concreta de avistamientos nuevos (no sólo si hay o no
+// hay): uno por cada aporte de la comunidad a una publicación tuya desde tu
+// última visita a Encuéntrame. La usa tanto el punto rojo (le alcanza con
+// el largo de la lista) como el desplegable de la campanita (necesita el
+// detalle de cada uno: de qué mascota, qué dice, cuándo).
+export async function getEncontrameNotificationItems() {
+  if (!isFirebaseConfigured) return [];
+  const fb = await getFirebase();
+  const user = fb.auth.currentUser;
+  if (!user) return [];
+  const userSnap = await fb.getDoc(fb.doc(fb.db, "usuarios", user.uid));
+  const ultimaVisita = userSnap.exists() ? userSnap.data().ultimaVisitaEncontrame : null;
+  const q = fb.query(fb.collection(fb.db, "publicaciones_perdidas"), fb.where("duenoUid", "==", user.uid));
+  const postsSnap = await fb.getDocs(q);
+  const items = [];
+  postsSnap.forEach((d) => {
+    const post = d.data();
+    const historial = post.historialUbicaciones || [];
+    historial.forEach((h) => {
+      if (h.autorUid !== user.uid && (!ultimaVisita || new Date(h.fecha) > new Date(ultimaVisita))) {
+        items.push({
+          postId: d.id,
+          nombreMascota: post.nombreMascota || "tu mascota",
+          comentario: h.comentario || "Nuevo avistamiento",
+          fecha: h.fecha,
+        });
+      }
+    });
+  });
+  items.sort((a, b) => new Date(b.fecha) - new Date(a.fecha));
+  return items;
+}
+
 export async function getNotificationState() {
   if (isFirebaseConfigured) {
-    const fb = await getFirebase();
-    const user = fb.auth.currentUser;
-    if (!user) return { home: false, adoptame: false, encontrame: false, cuenta: false };
-    const userSnap = await fb.getDoc(fb.doc(fb.db, "usuarios", user.uid));
-    const ultimaVisita = userSnap.exists() ? userSnap.data().ultimaVisitaEncontrame : null;
-    const q = fb.query(fb.collection(fb.db, "publicaciones_perdidas"), fb.where("duenoUid", "==", user.uid));
-    const postsSnap = await fb.getDocs(q);
-    let encontrame = false;
-    postsSnap.forEach((d) => {
-      if (encontrame) return;
-      const historial = d.data().historialUbicaciones || [];
-      encontrame = historial.some((h) =>
-        h.autorUid !== user.uid && (!ultimaVisita || new Date(h.fecha) > new Date(ultimaVisita))
-      );
-    });
-    return { home: false, adoptame: false, encontrame, cuenta: false };
+    const items = await getEncontrameNotificationItems();
+    return { home: false, adoptame: false, encontrame: items.length > 0, cuenta: false };
   }
   const data = readLocal();
   return data.notifications;

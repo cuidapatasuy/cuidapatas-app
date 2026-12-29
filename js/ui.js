@@ -4,7 +4,7 @@
 // no duplicar markup y mantener consistencia visual.
 // =========================================================
 import {
-  getNotificationState, markSectionVisited,
+  getNotificationState, markSectionVisited, getEncontrameNotificationItems,
   getCurrentUser, isAdmin, logout, getNotifPrefs, setNotifPrefs,
 } from "./store.js";
 
@@ -57,10 +57,10 @@ export async function renderTopbar({ avatarUrl } = {}) {
     </button>
     <div class="cp-topbar__logo"><span class="navy">Cuida</span><span class="coral">Patas</span></div>
     <div class="cp-topbar__right">
-      <a class="cp-bell" href="cuenta.html" aria-label="Notificaciones">
+      <button type="button" class="cp-bell" id="cp-bell-btn" aria-label="Notificaciones">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
         <span class="cp-dot" id="cp-bell-dot"></span>
-      </a>
+      </button>
       <a href="cuenta.html">
         <img class="cp-avatar" src="${avatarUrl || "icons/icon-192.png"}" alt="Perfil" />
       </a>
@@ -72,6 +72,83 @@ export async function renderTopbar({ avatarUrl } = {}) {
 
   await renderDrawer();
   document.getElementById("cp-topbar__menu-btn")?.addEventListener("click", () => toggleDrawer());
+  setupNotifDropdown();
+}
+
+// ---------- Desplegable de la campanita ----------
+// Hoy sólo lista avistamientos nuevos de Encuéntrame (ver nota en
+// store.js, getEncontrameNotificationItems): es lo único con un disparador
+// real conectado a Firebase. Tocar un ítem lleva directo a esa publicación.
+function notifHaceCuanto(value) {
+  try {
+    const d = new Date(value);
+    const horas = (Date.now() - d.getTime()) / (1000 * 60 * 60);
+    if (!isFinite(horas) || horas < 0) return "";
+    if (horas < 1) return "Hace unos minutos";
+    if (horas < 24) return `Hace ${Math.round(horas)} hora${Math.round(horas) === 1 ? "" : "s"}`;
+    const dias = Math.round(horas / 24);
+    return `Hace ${dias} día${dias === 1 ? "" : "s"}`;
+  } catch { return ""; }
+}
+
+function setupNotifDropdown() {
+  const btn = document.getElementById("cp-bell-btn");
+  if (!btn || btn.dataset.wired) return; // evita enganchar los listeners dos veces
+  btn.dataset.wired = "1";
+  let dd = document.getElementById("cp-notif-dropdown");
+  if (!dd) {
+    dd = document.createElement("div");
+    dd.className = "cp-notif-dropdown";
+    dd.id = "cp-notif-dropdown";
+    document.body.appendChild(dd);
+  }
+
+  function positionDropdown() {
+    const rect = btn.getBoundingClientRect();
+    const ddWidth = Math.max(dd.offsetWidth, 280);
+    const maxLeft = window.innerWidth - ddWidth - 16;
+    dd.style.top = rect.bottom + 8 + "px";
+    dd.style.left = Math.max(16, Math.min(rect.right - ddWidth, maxLeft)) + "px";
+  }
+
+  async function openDropdown() {
+    dd.innerHTML = `<div class="cp-notif-dropdown__empty">Buscando novedades...</div>`;
+    dd.classList.add("is-open");
+    positionDropdown();
+    const items = await getEncontrameNotificationItems();
+    if (!items.length) {
+      dd.innerHTML = `<div class="cp-notif-dropdown__empty">No tenés notificaciones nuevas.</div>`;
+      return;
+    }
+    dd.innerHTML = items.map((it) => `
+      <button type="button" class="cp-notif-item" data-post="${it.postId}">
+        <div class="cp-notif-item__title">📍 ${it.nombreMascota}</div>
+        <div class="cp-notif-item__meta">${it.comentario}</div>
+        <div class="cp-notif-item__time">${notifHaceCuanto(it.fecha)}</div>
+      </button>`).join("");
+    dd.querySelectorAll("[data-post]").forEach((row) => {
+      row.addEventListener("click", () => {
+        window.location.href = `encontrame.html?post=${encodeURIComponent(row.dataset.post)}`;
+      });
+    });
+  }
+
+  btn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (dd.classList.contains("is-open")) {
+      dd.classList.remove("is-open");
+    } else {
+      openDropdown();
+    }
+  });
+  document.addEventListener("click", (e) => {
+    if (dd.classList.contains("is-open") && !dd.contains(e.target) && e.target !== btn) {
+      dd.classList.remove("is-open");
+    }
+  });
+  window.addEventListener("resize", () => {
+    if (dd.classList.contains("is-open")) positionDropdown();
+  });
 }
 
 // ---------- Menú lateral (ícono de hamburguesa) ----------
