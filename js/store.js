@@ -198,6 +198,18 @@ export function getCareTips() {
   return CARE_TIPS;
 }
 
+// Etiquetas precargadas para promociones/campañas (carrusel de Home), igual
+// a la etiqueta "💡 Tip de cuidado" que ya mostraban los tips de cuidado.
+// Única fuente: admin.html las usa para armar el desplegable y home.html
+// para mostrar el texto correcto en cada tarjeta del carrusel.
+export const CAMPAIGN_TAGS = [
+  { value: "", label: "Sin etiqueta" },
+  { value: "tips", label: "💡 Tip" },
+  { value: "info", label: "ℹ️ Info" },
+  { value: "promo", label: "🏷️ Promo" },
+  { value: "novedad", label: "📣 Novedad" },
+];
+
 function readLocal() {
   try {
     const raw = localStorage.getItem(LS_KEY);
