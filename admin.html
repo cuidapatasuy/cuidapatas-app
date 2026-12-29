@@ -2,7 +2,7 @@
 <html lang="es-UY">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
 <title>CuidaPatas — Panel de administración</title>
 <link rel="manifest" href="manifest.json" />
 <meta name="theme-color" content="#28415F" />
@@ -26,7 +26,6 @@
   .form-row { display: flex; gap: 10px; }
   .form-row > * { flex: 1; }
   .checkbox-line { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--cp-text-secondary); }
-  select.cp-field { appearance: none; background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="%236B7684" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>'); background-repeat: no-repeat; background-position: right 14px center; }
 
   .item-row {
     display: flex; align-items: center; gap: 10px; padding: 12px 14px;
@@ -43,6 +42,14 @@
   .item-row__actions { display: flex; gap: 6px; flex-shrink: 0; }
   .icon-btn { width: 32px; height: 32px; border-radius: 10px; border: none; background: var(--cp-bg-secondary); display: flex; align-items: center; justify-content: center; }
   .not-admin { text-align: center; padding: 60px 24px; }
+
+  /* Carga masiva: pegar una lista (JSON) de varios lugares de una sola vez,
+     en vez de cargarlos uno por uno con el formulario de arriba. */
+  .bulk-import { background: var(--cp-bg-primary); border-radius: var(--cp-radius-card); box-shadow: var(--cp-shadow-card); padding: 14px 16px; }
+  .bulk-import summary { font-weight: 700; font-size: 13px; color: var(--cp-navy); cursor: pointer; }
+  .bulk-import__body { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+  .bulk-import__help { font-size: 12px; color: var(--cp-text-secondary); margin: 0; line-height: 1.5; }
+  .bulk-import textarea.cp-textarea { font-family: monospace; font-size: 11.5px; }
 </style>
 </head>
 <body>
@@ -145,6 +152,31 @@
             <button type="button" class="cp-btn cp-btn--outline-navy" id="vet-cancel" style="display:none;">Cancelar edición</button>
           </div>
         </form>
+
+        <details class="bulk-import">
+          <summary>📋 Carga masiva (pegar varias de una sola vez)</summary>
+          <div class="bulk-import__body">
+            <p class="bulk-import__help">
+              Pegá una lista en formato JSON y tocá "Cargar lista completa" —
+              se crean todas de golpe, sin llenar el formulario una por una.
+              Pedile a Claude que investigue y te prepare esta lista lista
+              para pegar. Formato esperado (podés omitir los campos que no
+              tengas, menos "nombre"):
+            </p>
+            <textarea class="cp-textarea" id="vet-bulk-json" rows="7" placeholder='[
+  {
+    "nombre": "Veterinaria Ejemplo",
+    "departamento": "Montevideo",
+    "direccion": "Calle Falsa 123",
+    "telefono": "+598 99 123 456",
+    "sitioWeb": "https://ejemplo.com",
+    "horario": "Lunes a viernes 9:00-18:00"
+  }
+]'></textarea>
+            <button type="button" class="cp-btn cp-btn--navy" id="vet-bulk-btn">Cargar lista completa</button>
+          </div>
+        </details>
+
         <div id="vet-list" style="display:flex;flex-direction:column;gap:10px;"></div>
       </div>
 
@@ -173,6 +205,33 @@
             <button type="button" class="cp-btn cp-btn--outline-navy" id="es-cancel" style="display:none;">Cancelar edición</button>
           </div>
         </form>
+
+        <details class="bulk-import">
+          <summary>📋 Carga masiva (pegar varios de una sola vez)</summary>
+          <div class="bulk-import__body">
+            <p class="bulk-import__help">
+              Pegá una lista en formato JSON y tocá "Cargar lista completa" —
+              se crean todos de golpe, sin llenar el formulario uno por uno.
+              Pedile a Claude que investigue y te prepare esta lista lista
+              para pegar. Formato esperado (podés omitir los campos que no
+              tengas, menos "nombre"; lat/lng son opcionales pero sin ellas
+              el lugar no muestra el pin en el mapa):
+            </p>
+            <textarea class="cp-textarea" id="es-bulk-json" rows="7" placeholder='[
+  {
+    "nombre": "Plaza Ejemplo",
+    "tipo": "parque",
+    "departamento": "Montevideo",
+    "zona": "Barrio X",
+    "lat": -34.9011,
+    "lng": -56.1645,
+    "descripcion": "Espacio verde con sombra, apto para perros sueltos."
+  }
+]'></textarea>
+            <button type="button" class="cp-btn cp-btn--navy" id="es-bulk-btn">Cargar lista completa</button>
+          </div>
+        </details>
+
         <div id="es-list" style="display:flex;flex-direction:column;gap:10px;"></div>
       </div>
     </div>
@@ -194,6 +253,50 @@
       "Lavalleja", "Rocha", "Treinta y Tres", "Cerro Largo", "Durazno", "Flores",
       "Soriano", "Río Negro", "Paysandú", "Salto", "Artigas", "Rivera", "Tacuarembó",
     ];
+
+    // Carga masiva: toma el texto pegado en una textarea (tiene que ser una
+    // lista JSON), crea un documento por cada elemento válido (se salta los
+    // que no tengan "nombre") y recarga la lista al terminar. Se reusa para
+    // veterinarias y para espacios pet-friendly — lo único que cambia es
+    // qué función de guardado y qué textarea/lista usar.
+    async function bulkImport({ textareaId, btnId, addFn, reloadFn, normalize }) {
+      const textarea = document.getElementById(textareaId);
+      const btn = document.getElementById(btnId);
+      const raw = textarea.value.trim();
+      if (!raw) {
+        showToast("Pegá primero una lista en el cuadro de texto.");
+        return;
+      }
+      let items;
+      try {
+        items = JSON.parse(raw);
+        if (!Array.isArray(items)) throw new Error("no es una lista");
+      } catch (err) {
+        showToast("Ese texto no es una lista JSON válida — revisá que empiece con [ y termine con ].");
+        return;
+      }
+      const originalLabel = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = "Cargando...";
+      let ok = 0, sinNombre = 0, error = 0;
+      for (const item of items) {
+        if (!item || !String(item.nombre || "").trim()) { sinNombre++; continue; }
+        try {
+          await addFn(normalize(item));
+          ok++;
+        } catch (err) {
+          error++;
+        }
+      }
+      btn.disabled = false;
+      btn.textContent = originalLabel;
+      if (ok > 0) textarea.value = "";
+      const partes = [`${ok} cargados`];
+      if (sinNombre) partes.push(`${sinNombre} sin nombre (se saltearon)`);
+      if (error) partes.push(`${error} con error`);
+      showToast(partes.join(" · "));
+      await reloadFn();
+    }
 
     (async () => {
       const user = await requireAuth();
@@ -407,6 +510,20 @@
         resetVetForm();
         loadVets();
       });
+      document.getElementById("vet-bulk-btn").addEventListener("click", () => bulkImport({
+        textareaId: "vet-bulk-json",
+        btnId: "vet-bulk-btn",
+        addFn: addVeterinaria,
+        reloadFn: loadVets,
+        normalize: (v) => ({
+          nombre: String(v.nombre || "").trim(),
+          departamento: v.departamento || "Montevideo",
+          direccion: v.direccion || "",
+          telefono: v.telefono || "",
+          sitioWeb: v.sitioWeb || "",
+          horario: v.horario || "",
+        }),
+      }));
 
       // ---------- Espacios pet-friendly ----------
       const esDeptSelect = document.getElementById("es-departamento");
@@ -475,6 +592,21 @@
         resetEsForm();
         loadEspacios();
       });
+      document.getElementById("es-bulk-btn").addEventListener("click", () => bulkImport({
+        textareaId: "es-bulk-json",
+        btnId: "es-bulk-btn",
+        addFn: addEspacio,
+        reloadFn: loadEspacios,
+        normalize: (e) => ({
+          nombre: String(e.nombre || "").trim(),
+          tipo: e.tipo === "playa" ? "playa" : "parque",
+          departamento: e.departamento || "Montevideo",
+          zona: e.zona || "",
+          lat: typeof e.lat === "number" ? e.lat : (Number(e.lat) || null),
+          lng: typeof e.lng === "number" ? e.lng : (Number(e.lng) || null),
+          descripcion: e.descripcion || "",
+        }),
+      }));
 
       loadPromos();
       loadServices();
