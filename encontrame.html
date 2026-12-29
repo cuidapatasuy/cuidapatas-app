@@ -62,6 +62,18 @@
   }
   #sighting-map { height: 180px; border-radius: var(--cp-radius-card); overflow: hidden; margin-bottom: 4px; }
   #sighting-map.is-disabled { opacity: 0.4; pointer-events: none; }
+
+  .ef-card__body { cursor: pointer; }
+  .ef-detail-row { display: flex; gap: 10px; padding: 8px 0; border-top: 1px solid var(--cp-bg-secondary); font-size: 13px; }
+  .ef-detail-row:first-child { border-top: none; }
+  .ef-detail-row__label { flex: 0 0 110px; font-weight: 700; color: var(--cp-text-secondary); font-size: 11px; text-transform: uppercase; }
+  .ef-detail-row__value { flex: 1; color: var(--cp-text-primary); }
+  .ef-timeline { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; max-height: 220px; overflow-y: auto; }
+  .ef-timeline-item { background: var(--cp-bg-secondary); border-radius: 10px; padding: 10px 12px; }
+  .ef-timeline-item__date { font-size: 11px; font-weight: 700; color: var(--cp-navy); }
+  .ef-timeline-item__text { font-size: 12px; color: var(--cp-text-secondary); margin-top: 2px; }
+  .ef-detail-section-title { font-size: 12px; font-weight: 800; text-transform: uppercase; color: var(--cp-text-secondary); margin: 14px 0 2px; }
+  .ef-detail-close { background: none; border: none; font-size: 13px; color: var(--cp-text-secondary); text-decoration: underline; padding: 4px; margin-top: 10px; }
 </style>
 </head>
 <body>
@@ -111,6 +123,16 @@
     </div>
   </div>
 
+  <!-- Modal: detalle de la publicación (info completa + actualizaciones de la comunidad) -->
+  <div class="cp-modal-overlay" id="detail-modal">
+    <div class="cp-modal" style="max-height:85vh;overflow-y:auto;">
+      <div class="cp-modal__title" id="detail-title">Detalle</div>
+      <div id="detail-body"></div>
+      <div class="cp-modal__actions" id="detail-actions" style="margin-top:14px;"></div>
+      <button type="button" class="ef-detail-close" id="detail-close">Cerrar</button>
+    </div>
+  </div>
+
   <!-- Modal: "Creo que la vi" (buscar dirección/lugar o tocar el mapa) -->
   <div class="cp-modal-overlay" id="sighting-modal">
     <div class="cp-modal">
@@ -146,6 +168,15 @@
     let currentEstado = "perdida";
     let currentUser = null;
     let currentReportPostId = null;
+    let currentPosts = [];
+
+    function formatFecha(value) {
+      try {
+        const d = value && typeof value.toDate === "function" ? value.toDate() : new Date(value);
+        if (isNaN(d.getTime())) return "";
+        return d.toLocaleString("es-UY", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
+      } catch { return ""; }
+    }
 
     let sightingMap, sightingMarker, sightingMapReady = false;
     let currentSightingPostId = null;
@@ -176,6 +207,7 @@
 
     async function loadPosts() {
       const posts = await getEncontramePosts({ estado: currentEstado });
+      currentPosts = posts;
       const empty = document.getElementById("ef-empty");
       empty.style.display = posts.length ? "none" : "block";
 
@@ -189,7 +221,8 @@
             fillColor: post.estado === "perdida" ? "#EF7657" : "#249689",
             fillOpacity: 0.95,
           }).addTo(markersLayer);
-          marker.bindPopup(`<strong>${post.nombreMascota}</strong><br>${post.zona || ""}`);
+          const sinActualizaciones = !(post.historialUbicaciones || []).length;
+          marker.bindPopup(`<strong>${post.nombreMascota}</strong><br>${post.zona || ""}${sinActualizaciones ? "<br><em>Última ubicación registrada</em>" : ""}`);
           (post.historialUbicaciones || []).forEach((h) => {
             L.circleMarker([h.lat, h.lng], { radius: 6, color: "#fff", weight: 2, fillColor: "#F9CF58", fillOpacity: 0.9 })
               .bindPopup(`<strong>Posible avistamiento de ${post.nombreMascota}</strong>${h.comentario ? "<br>" + h.comentario : ""}`)
@@ -236,11 +269,71 @@
         showToast("¡Encontrada! Gracias por avisar.");
         loadPosts();
       }));
-      list.querySelectorAll("[data-report]").forEach((btn) => btn.addEventListener("click", () => {
+      list.querySelectorAll("[data-report]").forEach((btn) => btn.addEventListener("click", (e) => {
+        e.stopPropagation();
         currentReportPostId = btn.dataset.report;
         document.getElementById("report-modal").classList.add("is-open");
       }));
+      list.querySelectorAll(".ef-card").forEach((card) => {
+        card.querySelector(".ef-card__body").addEventListener("click", (e) => {
+          if (e.target.closest("button")) return;
+          openDetailModal(card.dataset.post);
+        });
+      });
     }
+
+    // --- Modal de detalle: info completa + actualizaciones de la comunidad ---
+
+    function openDetailModal(postId) {
+      const post = currentPosts.find((p) => p.id === postId);
+      if (!post) return;
+      const isOwner = currentUser && post.duenoUid === currentUser.uid;
+      const updates = [...(post.historialUbicaciones || [])].sort((a, b) => new Date(b.fecha) - new Date(a.fecha));
+
+      document.getElementById("detail-title").textContent = post.nombreMascota;
+      document.getElementById("detail-body").innerHTML = `
+        <span class="ef-badge ${post.estado}" style="position:static;display:inline-block;margin-bottom:10px;">${post.estado}</span>
+        <div class="ef-detail-row"><div class="ef-detail-row__label">Especie</div><div class="ef-detail-row__value">${post.especie || "-"}</div></div>
+        <div class="ef-detail-row"><div class="ef-detail-row__label">Zona</div><div class="ef-detail-row__value">${post.zona || "-"}</div></div>
+        <div class="ef-detail-row"><div class="ef-detail-row__label">Publicado</div><div class="ef-detail-row__value">${formatFecha(post.fecha) || "-"}</div></div>
+        ${post.descripcion ? `<div class="ef-detail-row"><div class="ef-detail-row__label">Descripción</div><div class="ef-detail-row__value">${post.descripcion}</div></div>` : ""}
+        ${post.caracteristicas ? `<div class="ef-detail-row"><div class="ef-detail-row__label">Características</div><div class="ef-detail-row__value">📌 ${post.caracteristicas}</div></div>` : ""}
+        ${isOwner && post.duenoEmail ? `<div class="ef-detail-row"><div class="ef-detail-row__label">Contacto dueño</div><div class="ef-detail-row__value">${post.duenoEmail}</div></div>` : ""}
+        <div class="ef-detail-section-title">Actualizaciones de la comunidad (${updates.length})</div>
+        ${updates.length
+          ? `<div class="ef-timeline">${updates.map((h) => `
+              <div class="ef-timeline-item">
+                <div class="ef-timeline-item__date">${formatFecha(h.fecha)}</div>
+                <div class="ef-timeline-item__text">${h.comentario || "Posible avistamiento"}</div>
+              </div>`).join("")}</div>`
+          : `<div class="cp-muted" style="font-size:13px;">Todavía no hay actualizaciones de la comunidad.</div>`}
+      `;
+
+      const actions = document.getElementById("detail-actions");
+      actions.innerHTML = `
+        ${post.estado === "perdida" ? `<button type="button" class="cp-btn cp-btn--mint" id="detail-sighting-btn">Creo que la vi</button>` : ""}
+        ${isOwner && post.estado === "perdida" ? `<button type="button" class="cp-btn cp-btn--outline-navy" id="detail-found-btn">Marcar encontrada</button>` : ""}
+      `;
+      const sightingBtn = document.getElementById("detail-sighting-btn");
+      if (sightingBtn) sightingBtn.addEventListener("click", () => {
+        document.getElementById("detail-modal").classList.remove("is-open");
+        openSightingModal(post.id);
+      });
+      const foundBtn = document.getElementById("detail-found-btn");
+      if (foundBtn) foundBtn.addEventListener("click", async () => {
+        if (!confirm(`¿Marcar a ${post.nombreMascota} como encontrada?`)) return;
+        await setPostStatus(post.id, "encontrada");
+        document.getElementById("detail-modal").classList.remove("is-open");
+        showToast("¡Encontrada! Gracias por avisar.");
+        loadPosts();
+      });
+
+      document.getElementById("detail-modal").classList.add("is-open");
+    }
+
+    document.getElementById("detail-close").addEventListener("click", () => {
+      document.getElementById("detail-modal").classList.remove("is-open");
+    });
 
     // --- Modal "Creo que la vi": buscar dirección/lugar o tocar el mapa ---
 
@@ -343,6 +436,10 @@
     });
     document.getElementById("sighting-confirm").addEventListener("click", async () => {
       if (!selectedSighting) return;
+      const post = currentPosts.find((p) => p.id === currentSightingPostId);
+      const nombre = post ? post.nombreMascota : "la mascota";
+      const lugar = selectedSighting.label ? ` en "${selectedSighting.label}"` : " en el punto marcado en el mapa";
+      if (!confirm(`¿Confirmás que creés haber visto a ${nombre}${lugar}? Se va a sumar al mapa y se va a avisar al dueño.`)) return;
       const comentario = document.getElementById("sighting-comentario").value.trim()
         || "Posible avistamiento (comunidad)" + (selectedSighting.label ? ": " + selectedSighting.label : "");
       await addLocationUpdate(currentSightingPostId, { lat: selectedSighting.lat, lng: selectedSighting.lng, comentario });

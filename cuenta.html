@@ -151,6 +151,14 @@
         <input class="cp-field" id="pet-edad" placeholder="Edad (ej: 2 años)" style="margin-bottom:10px;" />
         <input class="cp-field" id="pet-raza" placeholder="Raza (opcional)" style="margin-bottom:10px;" />
         <textarea class="cp-textarea" id="pet-caracteristicas" placeholder="Características, medicación, señas particulares..."></textarea>
+        <input class="cp-field" id="pet-itag" placeholder="Código de iTag / rastreador (opcional)" style="margin-bottom:6px;" />
+        <div class="cp-muted" style="font-size:11px;margin-bottom:10px;">
+          Es solo un dato de referencia tuyo (el código que trae el dispositivo): todavía no conectamos rastreadores en tiempo real.
+        </div>
+        <div id="pet-location-section" style="display:none;">
+          <div class="cp-muted" style="font-size:12px;margin-bottom:6px;" id="pet-location-info"></div>
+          <button type="button" class="cp-btn cp-btn--outline-navy cp-btn--sm" style="width:auto;margin-bottom:10px;" id="pet-update-location-btn">📍 Actualizar ubicación actual</button>
+        </div>
         <div class="cp-modal__actions">
           <button type="button" class="cp-btn cp-btn--outline-navy" id="pet-cancel">Cancelar</button>
           <button type="submit" class="cp-btn cp-btn--navy">Guardar</button>
@@ -196,6 +204,15 @@
     }
     const ESTADO_LABEL = { en_casa: "En casa", perdida: "Perdida", encontrada: "Encontrada" };
     let currentPublishPetId = null;
+    let currentEditingPetId = null;
+
+    function formatUbicacionFecha(value) {
+      try {
+        const d = new Date(value);
+        if (isNaN(d.getTime())) return "";
+        return d.toLocaleString("es-UY", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
+      } catch { return ""; }
+    }
 
     async function loadPets() {
       const pets = await getMisMascotas();
@@ -218,6 +235,8 @@
             <div class="pet-mini__body">
               <div class="pet-mini__name">${p.nombre} <span class="pet-badge ${estado}">${ESTADO_LABEL[estado]}</span></div>
               <div class="pet-mini__meta">${p.especie}${p.edad ? " · " + p.edad : ""}${p.raza ? " · " + p.raza : ""}</div>
+              ${p.itagId ? `<div class="pet-mini__meta">🏷️ iTag: ${p.itagId}</div>` : ""}
+              ${p.ultimaUbicacion ? `<div class="pet-mini__meta">📍 Última ubicación: ${formatUbicacionFecha(p.ultimaUbicacion.fecha)}</div>` : ""}
             </div>
             <div class="pet-mini__actions">
               ${actionBtn}
@@ -258,6 +277,7 @@
     }
 
     function openPetModal(pet) {
+      currentEditingPetId = pet ? pet.id : null;
       document.getElementById("pet-modal-title").textContent = pet ? "Editar mascota" : "Agregar mascota";
       document.getElementById("pet-id").value = pet ? pet.id : "";
       document.getElementById("pet-nombre").value = pet ? pet.nombre : "";
@@ -265,11 +285,48 @@
       document.getElementById("pet-edad").value = pet ? (pet.edad || "") : "";
       document.getElementById("pet-raza").value = pet ? (pet.raza || "") : "";
       document.getElementById("pet-caracteristicas").value = pet ? (pet.caracteristicas || "") : "";
+      document.getElementById("pet-itag").value = pet ? (pet.itagId || "") : "";
+
+      const locationSection = document.getElementById("pet-location-section");
+      const locationInfo = document.getElementById("pet-location-info");
+      if (pet) {
+        locationSection.style.display = "block";
+        locationInfo.textContent = pet.ultimaUbicacion
+          ? `📍 Última ubicación registrada: ${formatUbicacionFecha(pet.ultimaUbicacion.fecha)}`
+          : "Todavía no registraste una ubicación para esta mascota.";
+      } else {
+        locationSection.style.display = "none";
+      }
       document.getElementById("pet-modal").classList.add("is-open");
     }
 
     document.getElementById("add-pet-btn").addEventListener("click", () => openPetModal(null));
     document.getElementById("pet-cancel").addEventListener("click", () => document.getElementById("pet-modal").classList.remove("is-open"));
+    document.getElementById("pet-update-location-btn").addEventListener("click", () => {
+      if (!currentEditingPetId) return;
+      if (!navigator.geolocation) {
+        showToast("Tu navegador no permite acceder a la ubicación.");
+        return;
+      }
+      const btn = document.getElementById("pet-update-location-btn");
+      btn.disabled = true;
+      btn.textContent = "Buscando ubicación...";
+      navigator.geolocation.getCurrentPosition(
+        async (pos) => {
+          const ultimaUbicacion = { lat: pos.coords.latitude, lng: pos.coords.longitude, fecha: new Date().toISOString() };
+          await updateMascota(currentEditingPetId, { ultimaUbicacion });
+          document.getElementById("pet-location-info").textContent = `📍 Última ubicación registrada: ${formatUbicacionFecha(ultimaUbicacion.fecha)}`;
+          btn.disabled = false;
+          btn.textContent = "📍 Actualizar ubicación actual";
+          showToast("Ubicación registrada");
+        },
+        (err) => {
+          btn.disabled = false;
+          btn.textContent = "📍 Actualizar ubicación actual";
+          showToast("No pudimos obtener tu ubicación: " + (err.message || "revisá los permisos del navegador"));
+        }
+      );
+    });
     document.getElementById("pet-form").addEventListener("submit", async (e) => {
       e.preventDefault();
       const id = document.getElementById("pet-id").value;
@@ -279,6 +336,7 @@
         edad: document.getElementById("pet-edad").value.trim(),
         raza: document.getElementById("pet-raza").value.trim(),
         caracteristicas: document.getElementById("pet-caracteristicas").value.trim(),
+        itagId: document.getElementById("pet-itag").value.trim(),
       };
       if (id) await updateMascota(id, payload);
       else await addMascota(payload);
