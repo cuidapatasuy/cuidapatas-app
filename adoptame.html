@@ -2,7 +2,7 @@
 <html lang="es-UY">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
 <title>CuidaPatas — Adoptame</title>
 <link rel="manifest" href="manifest.json" />
 <meta name="theme-color" content="#28415F" />
@@ -21,16 +21,20 @@
   .filters-row__scroll { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; flex: 1; min-width: 0; }
   .filters-row__scroll::-webkit-scrollbar { display: none; }
   .filter-wrap { position: relative; flex-shrink: 0; }
+  /* position:fixed (en vez de absolute) + posición calculada por JS al
+     abrir (ver positionDropdown()): si fuera absolute, quedaría recortado
+     por ".filters-row__scroll" (que necesita overflow-x:auto para poder
+     scrollear las pills, y eso obliga al navegador a volver "auto"
+     también el overflow-y, cortando cualquier hijo que se dibuje fuera de
+     su propia altura — por eso el desplegable no se veía). */
   .filter-dropdown {
-    position: absolute;
-    top: calc(100% + 8px);
-    left: 0;
+    position: fixed;
     background: var(--cp-bg-primary);
     border-radius: 16px;
     box-shadow: var(--cp-shadow-card);
     padding: 12px;
     min-width: 220px;
-    z-index: 15;
+    z-index: 25;
     display: none;
   }
   .filter-dropdown.is-open { display: block; }
@@ -217,6 +221,7 @@
           document.querySelector(`[data-filter="${btn.dataset.key}"]`).textContent =
             btn.dataset.value === "Todos" ? labelFor(btn.dataset.key) : btn.dataset.value;
           document.querySelectorAll(`[data-dropdown]`).forEach((d) => d.classList.remove("is-open"));
+          Object.keys(FILTER_OPTIONS).forEach(syncFilterPillActive);
           await loadPets();
         });
       });
@@ -224,7 +229,26 @@
     function labelFor(key) {
       return { tamano: "Tamaño", sexo: "Sexo de mascota", ubicacion: "Ubicación" }[key];
     }
+    // La pill del filtro se ve "activa" (navy) mientras su desplegable está
+    // abierto, o si ya tiene elegido algo distinto de "Todos" — así se ve
+    // igual que el ejemplo de referencia (pill resaltada = filtro en uso).
+    function syncFilterPillActive(key) {
+      const btn = document.querySelector(`[data-filter="${key}"]`);
+      const dd = document.querySelector(`[data-dropdown="${key}"]`);
+      btn.classList.toggle("is-active", dd.classList.contains("is-open") || activeFilters[key] !== "Todos");
+    }
 
+    // Como el desplegable es "position:fixed", su posición no la resuelve el
+    // CSS solo: la calculamos a partir de dónde está la pill que lo abrió,
+    // y la recalculamos en cada apertura (la pill puede haberse movido si
+    // se scrolleó la fila horizontal mientras tanto).
+    function positionDropdown(btn, dd) {
+      const rect = btn.getBoundingClientRect();
+      const ddWidth = Math.max(dd.offsetWidth, 220);
+      const maxLeft = window.innerWidth - ddWidth - 16;
+      dd.style.top = rect.bottom + 8 + "px";
+      dd.style.left = Math.max(16, Math.min(rect.left, maxLeft)) + "px";
+    }
     document.querySelectorAll("[data-filter]").forEach((btn) => {
       btn.addEventListener("click", (e) => {
         e.stopPropagation();
@@ -232,11 +256,19 @@
         const dd = document.querySelector(`[data-dropdown="${key}"]`);
         const wasOpen = dd.classList.contains("is-open");
         document.querySelectorAll(`[data-dropdown]`).forEach((d) => d.classList.remove("is-open"));
-        if (!wasOpen) dd.classList.add("is-open");
+        if (!wasOpen) {
+          // Primero mostrarlo (así su ancho real queda listo para medir) y
+          // recién después calcular la posición; como ambas cosas pasan
+          // antes del próximo repintado, no se ve ningún salto visual.
+          dd.classList.add("is-open");
+          positionDropdown(btn, dd);
+        }
+        Object.keys(FILTER_OPTIONS).forEach(syncFilterPillActive);
       });
     });
     document.addEventListener("click", () => {
       document.querySelectorAll(`[data-dropdown]`).forEach((d) => d.classList.remove("is-open"));
+      Object.keys(FILTER_OPTIONS).forEach(syncFilterPillActive);
     });
 
     document.getElementById("grid-toggle").addEventListener("click", () => {

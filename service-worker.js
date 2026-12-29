@@ -2,7 +2,7 @@
 // y dar una experiencia offline básica (shell cacheado).
 // Subir el número de versión del cache cada vez que se publique
 // un cambio importante, para que los teléfonos bajen lo nuevo.
-const CACHE = "cuidapatas-v1";
+const CACHE = "cuidapatas-v3";
 const APP_SHELL = [
   "/",
   "/index.html",
@@ -10,6 +10,11 @@ const APP_SHELL = [
   "/adoptame.html",
   "/encontrame.html",
   "/cuenta.html",
+  "/veterinarias.html",
+  "/parques.html",
+  "/admin.html",
+  "/ai-check.html",
+  "/faq.html",
   "/css/tokens.css",
   "/css/components.css",
   "/manifest.json",
