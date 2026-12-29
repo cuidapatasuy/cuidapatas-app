@@ -292,11 +292,46 @@ export async function deleteAccount() {
 }
 
 // ---------- Notificaciones (punto rojo por sección) ----------
+// Alcance acotado a propósito (ver evaluacion-v1.md): hoy sólo Encuéntrame
+// tiene un disparador real y conectado a Firebase — se enciende cuando
+// alguien más suma un avistamiento ("Creo que la vi") a una publicación tuya
+// desde la última vez que entraste a Encuéntrame. Home, Adoptame y Cuenta
+// todavía no tienen definido qué cuenta como "novedad", así que quedan
+// apagados en vez de mostrar un punto rojo que no significa nada real.
 export async function getNotificationState() {
+  if (isFirebaseConfigured) {
+    const fb = await getFirebase();
+    const user = fb.auth.currentUser;
+    if (!user) return { home: false, adoptame: false, encontrame: false, cuenta: false };
+    const userSnap = await fb.getDoc(fb.doc(fb.db, "usuarios", user.uid));
+    const ultimaVisita = userSnap.exists() ? userSnap.data().ultimaVisitaEncontrame : null;
+    const q = fb.query(fb.collection(fb.db, "publicaciones_perdidas"), fb.where("duenoUid", "==", user.uid));
+    const postsSnap = await fb.getDocs(q);
+    let encontrame = false;
+    postsSnap.forEach((d) => {
+      if (encontrame) return;
+      const historial = d.data().historialUbicaciones || [];
+      encontrame = historial.some((h) =>
+        h.autorUid !== user.uid && (!ultimaVisita || new Date(h.fecha) > new Date(ultimaVisita))
+      );
+    });
+    return { home: false, adoptame: false, encontrame, cuenta: false };
+  }
   const data = readLocal();
   return data.notifications;
 }
 export async function markSectionVisited(section) {
+  if (isFirebaseConfigured) {
+    if (section === "encontrame") {
+      const fb = await getFirebase();
+      const user = fb.auth.currentUser;
+      if (user) {
+        await fb.setDoc(fb.doc(fb.db, "usuarios", user.uid), { ultimaVisitaEncontrame: new Date().toISOString() }, { merge: true });
+      }
+    }
+    // Home, Adoptame y Cuenta: sin disparador real todavía, nada que marcar.
+    return;
+  }
   const data = readLocal();
   data.notifications[section] = false;
   writeLocal(data);
