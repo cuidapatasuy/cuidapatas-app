@@ -760,6 +760,29 @@
       showToast("Gracias, revisamos tu reporte a la brevedad.");
     });
 
+    // Si se entra desde una notificación de la campanita ("encontrame.html?post=XYZ"),
+    // abrimos directo la ficha de esa publicación en vez de dejar sólo el feed.
+    async function openPostFromQuery() {
+      const postId = new URLSearchParams(window.location.search).get("post");
+      if (!postId) return;
+      if (currentPosts.some((p) => p.id === postId)) {
+        openDetailModal(postId);
+        return;
+      }
+      // No está en la vista actual: puede ser de otra especie (el filtro por
+      // defecto es "Perro"). La probamos en todas las especies antes de
+      // rendirnos — el estado "perdida" ya es el que se usa por defecto.
+      const found = allFetchedPosts.find((p) => p.id === postId);
+      if (found) {
+        document.querySelectorAll(".ef-tab").forEach((t) => t.classList.remove("is-active"));
+        const tab = document.querySelector(`.ef-tab[data-especie="${found.especie === "Perro" || found.especie === "Gato" ? found.especie : "Otro"}"]`);
+        tab?.classList.add("is-active");
+        currentEspecie = found.especie === "Perro" || found.especie === "Gato" ? found.especie : "Otro";
+        await loadPosts();
+        openDetailModal(postId);
+      }
+    }
+
     (async () => {
       const user = await requireAuth();
       if (!user) return;
@@ -769,6 +792,7 @@
       await renderBottomNav("encontrame");
       initMap();
       await loadPosts();
+      await openPostFromQuery();
     })();
   </script>
   <script type="module" src="js/pwa.js"></script>
