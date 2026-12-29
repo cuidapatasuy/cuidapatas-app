@@ -44,6 +44,16 @@
   width: 24px;
   height: 24px;
   color: var(--cp-navy);
+  /* Ahora es un <button> (antes era un <a>) para poder desplegar la lista
+     de notificaciones al tocarlo, así que hay que sacarle el fondo/borde
+     por defecto que el navegador le pone a los botones. */
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 .cp-dot {
   position: absolute;
