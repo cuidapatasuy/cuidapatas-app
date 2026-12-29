@@ -59,6 +59,7 @@ export async function getFirebase() {
     ref: storageMod.ref,
     uploadBytes: storageMod.uploadBytes,
     getDownloadURL: storageMod.getDownloadURL,
+    deleteObject: storageMod.deleteObject,
     httpsCallable: functionsMod.httpsCallable,
   };
 

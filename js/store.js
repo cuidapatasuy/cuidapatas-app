@@ -395,21 +395,163 @@ export async function setNotifPrefs(prefs) {
   writeLocal(data);
 }
 
+// ---------- Fotos de mascotas (Storage) ----------
+// Redimensiona y comprime una foto en el navegador ANTES de subirla, para
+// que tanto la subida como la carga posterior sean rápidas incluso con
+// muchos usuarios: máximo 1200px de lado más largo y calidad JPEG ~0.8
+// (una foto de celular que pesa varios MB suele quedar en 150-300 KB).
+export function comprimirFoto(file, { maxDim = 1200, calidad = 0.8 } = {}) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      let { width, height } = img;
+      if (width > maxDim || height > maxDim) {
+        if (width >= height) {
+          height = Math.round((height * maxDim) / width);
+          width = maxDim;
+        } else {
+          width = Math.round((width * maxDim) / height);
+          height = maxDim;
+        }
+      }
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      canvas.getContext("2d").drawImage(img, 0, 0, width, height);
+      canvas.toBlob(
+        (blob) => (blob ? resolve(blob) : reject(new Error("No se pudo procesar la imagen"))),
+        "image/jpeg",
+        calidad
+      );
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error("No se pudo leer el archivo como imagen"));
+    };
+    img.src = url;
+  });
+}
+
+// Sube una foto ya comprimida a Firebase Storage y devuelve su URL pública
+// de descarga. `path` es la ruta completa dentro del bucket, ej:
+// `mascotas/${uid}/${mascotaId}/0.jpg` o `mascotas_adopcion/${id}/0.jpg`
+// (ver storage.rules: cada carpeta tiene sus propios permisos).
+export async function subirFotoMascota(path, blob) {
+  const fb = await getFirebase();
+  const ref = fb.ref(fb.storage, path);
+  await fb.uploadBytes(ref, blob, { contentType: "image/jpeg" });
+  return fb.getDownloadURL(ref);
+}
+
+// Borra una foto de Storage a partir de su URL de descarga. Si ya no existe
+// (por ejemplo, se borró dos veces) no corta el flujo: no había nada que
+// borrar.
+export async function borrarFotoMascota(url) {
+  if (!url) return;
+  try {
+    const fb = await getFirebase();
+    const ref = fb.ref(fb.storage, url);
+    await fb.deleteObject(ref);
+  } catch (err) {
+    console.warn("No se pudo borrar una foto anterior (puede que ya no exista):", err);
+  }
+}
+
 // ---------- Adoptame ----------
+// Antes esto era 100% de ejemplo (SEED.pets), sin ninguna base de datos
+// real: ahora, con Firebase conectado, lee/escribe en la colección
+// "mascotas_adopcion" (las carga la fundadora desde admin.html, igual que
+// veterinarias y espacios — los refugios todavía no tienen login propio).
 export async function getPets(filters = {}) {
-  const data = readLocal();
-  return data.pets.filter((p) => {
+  let list;
+  if (isFirebaseConfigured) {
+    const fb = await getFirebase();
+    const q = fb.query(fb.collection(fb.db, "mascotas_adopcion"), fb.where("activo", "==", true));
+    const snap = await fb.getDocs(q);
+    list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  } else {
+    list = readLocal().pets;
+  }
+  return list.filter((p) => {
     if (filters.tamano && filters.tamano !== "Todos" && p.tamano !== filters.tamano) return false;
     if (filters.sexo && filters.sexo !== "Todos" && p.sexo !== filters.sexo) return false;
     if (filters.ubicacion && filters.ubicacion !== "Todos" && p.ubicacion !== filters.ubicacion) return false;
     return true;
   });
 }
+// Para admin.html: trae también las inactivas, para poder reactivarlas.
+export async function getAllPets() {
+  if (isFirebaseConfigured) {
+    const fb = await getFirebase();
+    const snap = await fb.getDocs(fb.collection(fb.db, "mascotas_adopcion"));
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  }
+  return readLocal().pets;
+}
+export async function addPet(p) {
+  if (isFirebaseConfigured) {
+    const fb = await getFirebase();
+    const ref = await fb.addDoc(fb.collection(fb.db, "mascotas_adopcion"), p);
+    return ref.id;
+  }
+  const data = readLocal();
+  const id = newLocalId("ap");
+  data.pets.push({ id, ...p });
+  writeLocal(data);
+  return id;
+}
+export async function updatePet(id, patch) {
+  if (isFirebaseConfigured) {
+    const fb = await getFirebase();
+    await fb.updateDoc(fb.doc(fb.db, "mascotas_adopcion", id), patch);
+    return;
+  }
+  const data = readLocal();
+  const p = data.pets.find((x) => x.id === id);
+  if (p) Object.assign(p, patch);
+  writeLocal(data);
+}
+export async function deletePet(id) {
+  if (isFirebaseConfigured) {
+    const fb = await getFirebase();
+    await fb.deleteDoc(fb.doc(fb.db, "mascotas_adopcion", id));
+    return;
+  }
+  const data = readLocal();
+  data.pets = data.pets.filter((x) => x.id !== id);
+  writeLocal(data);
+}
+
+// Favoritos de Adoptame: antes sólo en localStorage (se perdían al cambiar
+// de dispositivo). Ahora, con Firebase conectado, se guardan en el perfil
+// del usuario para que lo acompañen donde inicie sesión.
 export async function getFavorites() {
+  if (isFirebaseConfigured) {
+    const fb = await getFirebase();
+    const user = fb.auth.currentUser;
+    if (!user) return [];
+    const snap = await fb.getDoc(fb.doc(fb.db, "usuarios", user.uid));
+    return snap.exists() ? snap.data().favoritos || [] : [];
+  }
   const data = readLocal();
   return data.favorites;
 }
 export async function toggleFavorite(petId) {
+  if (isFirebaseConfigured) {
+    const fb = await getFirebase();
+    const user = fb.auth.currentUser;
+    if (!user) return [];
+    const actuales = await getFavorites();
+    const yaEsta = actuales.includes(petId);
+    await fb.setDoc(
+      fb.doc(fb.db, "usuarios", user.uid),
+      { favoritos: yaEsta ? fb.arrayRemove(petId) : fb.arrayUnion(petId) },
+      { merge: true }
+    );
+    return yaEsta ? actuales.filter((x) => x !== petId) : [...actuales, petId];
+  }
   const data = readLocal();
   const idx = data.favorites.indexOf(petId);
   if (idx >= 0) data.favorites.splice(idx, 1);
@@ -800,6 +942,10 @@ export async function publishLostPet(mascotaId, { zona, descripcion, caracterist
     duenoUid: user?.uid,
     duenoEmail: user?.email,
     color: mascota.color || "navy",
+    // Se copian las fotos ya cargadas en el perfil de la mascota (ver
+    // cuenta.html): así la publicación muestra foto real aunque el dueño
+    // después edite o borre fotos de su perfil.
+    fotos: mascota.fotos || [],
     historialUbicaciones: [],
     fecha: new Date().toISOString(),
   };
