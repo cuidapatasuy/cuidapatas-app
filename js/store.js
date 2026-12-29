@@ -24,6 +24,11 @@ export function isAdmin(user) {
 const SEED = {
   user: null, // se completa al "iniciar sesión" en modo vista previa
   accountPaused: false,
+  // Requisito obligatorio de Apple/Google: poder bloquear a otro usuario
+  // para dejar de ver su contenido (ver reglas en cuidapatas-plan-mvp.md).
+  // Se guarda {uid, email} de cada bloqueado (el email es sólo para poder
+  // mostrar la lista en "Cuenta"; no se usa para nada más).
+  bloqueados: [],
   notifications: { home: true, adoptame: true, encontrame: true, cuenta: false },
   favorites: [],
   misMascotas: [],
@@ -338,6 +343,70 @@ export async function setAccountPaused(paused) {
   }
   const data = readLocal();
   data.accountPaused = paused;
+  writeLocal(data);
+}
+
+// ---------- Bloquear usuarios ----------
+// Requisito obligatorio de Apple/Google para apps con contenido/contacto
+// entre usuarios (ver "Requisito no negociable" en cuidapatas-plan-mvp.md).
+// Hoy se puede bloquear a quien sumó una actualización de ubicación
+// ("Mis pasos") en una publicación de Encuéntrame; una vez bloqueado, sus
+// aportes dejan de verse para quien lo bloqueó (no se le avisa al
+// bloqueado, y puede seguir usando la app con normalidad).
+export async function getBlockedUsers() {
+  if (isFirebaseConfigured) {
+    const fb = await getFirebase();
+    const user = fb.auth.currentUser;
+    if (!user) return [];
+    const snap = await fb.getDoc(fb.doc(fb.db, "usuarios", user.uid));
+    return snap.exists() ? snap.data().bloqueados || [] : [];
+  }
+  const data = readLocal();
+  return data.bloqueados || [];
+}
+export async function isUserBlocked(uid) {
+  if (!uid) return false;
+  const blocked = await getBlockedUsers();
+  return blocked.some((b) => b.uid === uid);
+}
+export async function blockUser({ uid, email }) {
+  if (!uid) return;
+  if (isFirebaseConfigured) {
+    const fb = await getFirebase();
+    const user = fb.auth.currentUser;
+    if (!user) return;
+    await fb.setDoc(
+      fb.doc(fb.db, "usuarios", user.uid),
+      { bloqueados: fb.arrayUnion({ uid, email: email || "" }) },
+      { merge: true }
+    );
+    return;
+  }
+  const data = readLocal();
+  data.bloqueados = data.bloqueados || [];
+  if (!data.bloqueados.some((b) => b.uid === uid)) {
+    data.bloqueados.push({ uid, email: email || "" });
+  }
+  writeLocal(data);
+}
+export async function unblockUser(uid) {
+  if (isFirebaseConfigured) {
+    const fb = await getFirebase();
+    const user = fb.auth.currentUser;
+    if (!user) return;
+    const blocked = await getBlockedUsers();
+    const entry = blocked.find((b) => b.uid === uid);
+    if (entry) {
+      await fb.setDoc(
+        fb.doc(fb.db, "usuarios", user.uid),
+        { bloqueados: fb.arrayRemove(entry) },
+        { merge: true }
+      );
+    }
+    return;
+  }
+  const data = readLocal();
+  data.bloqueados = (data.bloqueados || []).filter((b) => b.uid !== uid);
   writeLocal(data);
 }
 
@@ -680,7 +749,18 @@ export async function setPostStatus(postId, estado) {
 // Agrega una actualización de ubicación aportada por la comunidad (quien
 // cree haber visto a la mascota) al historial de la publicación.
 export async function addLocationUpdate(postId, { lat, lng, comentario }) {
-  const entry = { lat, lng, comentario: comentario || "", fecha: new Date().toISOString() };
+  // Se guarda quién hizo el aporte (autorUid/autorEmail) para poder
+  // bloquearlo más adelante si hace falta (ver "Bloquear usuarios" más
+  // abajo) y para que el dueño de la publicación sepa quién escribió qué.
+  const user = await getCurrentUser();
+  const entry = {
+    lat,
+    lng,
+    comentario: comentario || "",
+    fecha: new Date().toISOString(),
+    autorUid: user?.uid || null,
+    autorEmail: user?.email || "",
+  };
   if (isFirebaseConfigured) {
     const fb = await getFirebase();
     const snap = await fb.getDoc(fb.doc(fb.db, "publicaciones_perdidas", postId));
@@ -725,6 +805,31 @@ export async function reportContent(targetId, motivo, tipo = "publicacion_encont
   const data = readLocal();
   data.reportes.push({ id: newLocalId("r"), ...reporte });
   writeLocal(data);
+}
+
+// ---------- AI Check: análisis preventivo de fotos ----------
+// Nunca sustituye una visita veterinaria (ver disclaimer en ai-check.html).
+// Por privacidad, la foto NO se guarda en ningún lado: se manda a la
+// función de backend (Cloud Function "analizarMascota", ver
+// functions/index.js), se analiza, y sólo el texto del resultado vuelve
+// al navegador. Nada queda persistido en Firestore/Storage.
+export async function analizarFotoMascota({ fotoBase64, mascotaNombre, mascotaEspecie }) {
+  if (isFirebaseConfigured) {
+    const fb = await getFirebase();
+    const callable = fb.httpsCallable(fb.functions, "analizarMascota");
+    const res = await callable({ fotoBase64, mascotaNombre: mascotaNombre || "", mascotaEspecie: mascotaEspecie || "" });
+    return res.data; // { resultado: string }
+  }
+  // Modo vista previa (sin Firebase conectado todavía): no hay backend real
+  // que llame a la IA, así que mostramos un resultado de ejemplo para que
+  // se pueda probar la pantalla — se marca claramente como demo en la UI.
+  await new Promise((r) => setTimeout(r, 1400));
+  return {
+    resultado:
+      "Resultado de ejemplo (demo): no se detectaron irregularidades evidentes en la imagen. " +
+      "Este es un resultado de prueba — cuando conectemos Firebase y la función de IA, acá vas a ver el análisis real.",
+    demo: true,
+  };
 }
 
 export { isFirebaseConfigured };

@@ -10,23 +10,30 @@ let app = null;
 let auth = null;
 let db = null;
 let storage = null;
+let functionsInstance = null;
 let fns = {}; // funciones puntuales de auth/firestore, cargadas sólo si hace falta
 
 export async function getFirebase() {
   if (!isFirebaseConfigured) return null;
-  if (app) return { app, auth, db, storage, ...fns };
+  if (app) return { app, auth, db, storage, functions: functionsInstance, ...fns };
 
-  const [{ initializeApp }, authMod, fsMod, storageMod] = await Promise.all([
+  const [{ initializeApp }, authMod, fsMod, storageMod, functionsMod] = await Promise.all([
     import("https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js"),
     import("https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js"),
     import("https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js"),
     import("https://www.gstatic.com/firebasejs/10.14.1/firebase-storage.js"),
+    // Sólo se usa por ahora para AI Check (ver js/store.js:analizarFotoMascota).
+    import("https://www.gstatic.com/firebasejs/10.14.1/firebase-functions.js"),
   ]);
 
   app = initializeApp(firebaseConfig);
   auth = authMod.getAuth(app);
   db = fsMod.getFirestore(app);
   storage = storageMod.getStorage(app);
+  // Región "southamerica-east1" (São Paulo): la más cercana a Uruguay entre
+  // las disponibles para Cloud Functions. Si el proyecto de Firebase se
+  // despliega en otra región, hay que actualizar esto para que coincida.
+  functionsInstance = functionsMod.getFunctions(app, "southamerica-east1");
 
   fns = {
     createUserWithEmailAndPassword: authMod.createUserWithEmailAndPassword,
@@ -47,12 +54,15 @@ export async function getFirebase() {
     onSnapshot: fsMod.onSnapshot,
     getDocs: fsMod.getDocs,
     serverTimestamp: fsMod.serverTimestamp,
+    arrayUnion: fsMod.arrayUnion,
+    arrayRemove: fsMod.arrayRemove,
     ref: storageMod.ref,
     uploadBytes: storageMod.uploadBytes,
     getDownloadURL: storageMod.getDownloadURL,
+    httpsCallable: functionsMod.httpsCallable,
   };
 
-  return { app, auth, db, storage, ...fns };
+  return { app, auth, db, storage, functions: functionsInstance, ...fns };
 }
 
 export { isFirebaseConfigured };
