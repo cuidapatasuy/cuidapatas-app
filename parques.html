@@ -31,9 +31,7 @@
 
   .type-row { display: flex; gap: 8px; padding: 12px 16px 0; }
   .type-row .cp-pill { flex: 1; justify-content: center; }
-  .dept-row { display: flex; gap: 8px; overflow-x: auto; padding: 10px 16px 4px; -webkit-overflow-scrolling: touch; }
-  .dept-row::-webkit-scrollbar { display: none; }
-  .dept-row .cp-pill { flex-shrink: 0; border: none; }
+  .dept-select-wrap { padding: 10px 16px 4px; }
 
   .es-list { display: flex; flex-direction: column; gap: 12px; padding: 10px 16px 24px; }
   .es-card { display: flex; gap: 12px; background: var(--cp-bg-primary); border-radius: var(--cp-radius-card); box-shadow: var(--cp-shadow-card); padding: 14px; }
@@ -69,7 +67,7 @@
         <button class="cp-pill" data-tipo="parque">Parques</button>
         <button class="cp-pill" data-tipo="playa">Playas</button>
       </div>
-      <div class="dept-row" id="dept-row"></div>
+      <div class="dept-select-wrap" id="dept-select-wrap"></div>
       <p class="vet-note" id="es-count"></p>
       <div class="es-list" id="es-list"></div>
     </div>
@@ -79,6 +77,7 @@
   <script type="module">
     import { requireAuth } from "./js/auth-guard.js";
     import { getEspacios } from "./js/store.js";
+    import { renderDeptFilter } from "./js/dept-filter.js";
 
     (async () => {
       const user = await requireAuth();
@@ -125,16 +124,13 @@
       }
 
       function renderDeptRow() {
-        const row = document.getElementById("dept-row");
-        row.innerHTML = departamentos.map((d) => `
-          <button class="cp-pill ${d === currentDept ? "is-active" : ""}" data-dept="${d}">${d}</button>
-        `).join("");
-        row.querySelectorAll("[data-dept]").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            currentDept = btn.dataset.dept;
-            renderDeptRow();
+        renderDeptFilter(document.getElementById("dept-select-wrap"), {
+          options: departamentos,
+          value: currentDept,
+          onChange: (v) => {
+            currentDept = v;
             renderAll();
-          });
+          },
         });
       }
 

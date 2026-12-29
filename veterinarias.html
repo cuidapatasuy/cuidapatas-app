@@ -12,9 +12,7 @@
 <link rel="stylesheet" href="css/tokens.css" />
 <link rel="stylesheet" href="css/components.css" />
 <style>
-  .dept-row { display: flex; gap: 8px; overflow-x: auto; padding: 14px 16px 4px; -webkit-overflow-scrolling: touch; }
-  .dept-row::-webkit-scrollbar { display: none; }
-  .dept-row .cp-pill { flex-shrink: 0; border: none; }
+  .dept-select-wrap { padding: 14px 16px 4px; }
 
   .vet-list { display: flex; flex-direction: column; gap: 12px; padding: 10px 16px 24px; }
   .vet-card { background: var(--cp-bg-primary); border-radius: var(--cp-radius-card); box-shadow: var(--cp-shadow-card); padding: 16px; }
@@ -44,7 +42,7 @@
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
         <input type="text" id="vet-search" placeholder="Busca por nombre o dirección" />
       </div>
-      <div class="dept-row" id="dept-row"></div>
+      <div class="dept-select-wrap" id="dept-select-wrap"></div>
       <p class="vet-note" id="vet-count"></p>
       <div class="vet-list" id="vet-list"></div>
       <div class="vet-empty" id="vet-empty" style="display:none;">
@@ -57,6 +55,7 @@
   <script type="module">
     import { requireAuth } from "./js/auth-guard.js";
     import { getVeterinarias } from "./js/store.js";
+    import { renderDeptFilter } from "./js/dept-filter.js";
 
     (async () => {
       const user = await requireAuth();
@@ -69,16 +68,13 @@
       const departamentos = ["Todos", ...new Set(allVets.map((v) => v.departamento).filter(Boolean))];
 
       function renderDeptRow() {
-        const row = document.getElementById("dept-row");
-        row.innerHTML = departamentos.map((d) => `
-          <button class="cp-pill ${d === currentDept ? "is-active" : ""}" data-dept="${d}">${d}</button>
-        `).join("");
-        row.querySelectorAll("[data-dept]").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            currentDept = btn.dataset.dept;
-            renderDeptRow();
+        renderDeptFilter(document.getElementById("dept-select-wrap"), {
+          options: departamentos,
+          value: currentDept,
+          onChange: (v) => {
+            currentDept = v;
             renderList();
-          });
+          },
         });
       }
 
