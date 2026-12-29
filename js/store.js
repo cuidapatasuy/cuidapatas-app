@@ -431,11 +431,15 @@ export async function publishLostPet(mascotaId, { zona, descripcion, caracterist
     mascotaId,
     nombreMascota: mascota.nombre,
     especie: mascota.especie,
+    edad: mascota.edad || "",
     caracteristicas: caracteristicas || mascota.caracteristicas || "",
     descripcion: descripcion || "",
     zona: zona || "",
-    lat: typeof lat === "number" ? lat : -34.9011, // Montevideo por defecto si no se precisó ubicación
-    lng: typeof lng === "number" ? lng : -56.1645,
+    // Si el dueño ya registró la última ubicación de la mascota (ej. con su
+    // "iTag"/rastreador o actualizándola a mano desde el perfil), la usamos
+    // como punto de partida en el mapa en vez del centro de Montevideo.
+    lat: typeof lat === "number" ? lat : (mascota.ultimaUbicacion?.lat ?? -34.9011),
+    lng: typeof lng === "number" ? lng : (mascota.ultimaUbicacion?.lng ?? -56.1645),
     estado: "perdida",
     duenoUid: user?.uid,
     duenoEmail: user?.email,
