@@ -50,11 +50,14 @@
         <p class="cp-muted">No encontramos veterinarias para este filtro todavía.</p>
       </div>
     </div>
+
+    <div id="cp-nav"></div>
   </div>
 
   <script type="module">
     import { requireAuth } from "./js/auth-guard.js";
     import { getVeterinarias } from "./js/store.js";
+    import { renderBottomNav } from "./js/ui.js";
     import { renderDeptFilter } from "./js/dept-filter.js";
 
     (async () => {
@@ -126,6 +129,7 @@
 
       renderDeptRow();
       renderList();
+      await renderBottomNav(); // ninguna de las 4 secciones principales: se muestra sin marcar ninguna activa
     })();
   </script>
   <script type="module" src="js/pwa.js"></script>

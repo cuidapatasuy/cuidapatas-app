@@ -71,6 +71,8 @@
       <p class="vet-note" id="es-count"></p>
       <div class="es-list" id="es-list"></div>
     </div>
+
+    <div id="cp-nav"></div>
   </div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -78,6 +80,7 @@
     import { requireAuth } from "./js/auth-guard.js";
     import { getEspacios } from "./js/store.js";
     import { renderDeptFilter } from "./js/dept-filter.js";
+    import { renderBottomNav } from "./js/ui.js";
 
     (async () => {
       const user = await requireAuth();
@@ -185,6 +188,7 @@
 
       renderDeptRow();
       renderAll();
+      await renderBottomNav(); // ninguna de las 4 secciones principales: se muestra sin marcar ninguna activa
     })();
   </script>
   <script type="module" src="js/pwa.js"></script>
