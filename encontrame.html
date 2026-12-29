@@ -13,9 +13,35 @@
 <link rel="stylesheet" href="css/components.css" />
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <style>
-  .ef-tabs { display: flex; gap: 8px; }
+  .ef-subtitle { font-size: 13px; color: var(--cp-text-secondary); margin: -4px 0 2px; }
+  .ef-tabs-row { display: flex; gap: 8px; align-items: center; }
+  .ef-tabs { display: flex; gap: 8px; flex: 1; }
   .ef-tab { flex: 1; padding: 10px; border-radius: var(--cp-radius-pill); border: 1.5px solid var(--cp-alternate); background: var(--cp-bg-primary); font-weight: 700; font-size: 13px; color: var(--cp-text-secondary); }
   .ef-tab.is-active { background: var(--cp-navy); color: #fff; border-color: var(--cp-navy); }
+  .ef-filter-btn {
+    flex-shrink: 0; width: 40px; height: 40px; border-radius: var(--cp-radius-pill);
+    border: 1.5px solid var(--cp-alternate); background: var(--cp-bg-primary);
+    display: flex; align-items: center; justify-content: center; color: var(--cp-navy); position: relative;
+  }
+  .ef-filter-btn.has-filter { border-color: var(--cp-coral); color: var(--cp-coral); }
+
+  .ef-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .ef-gcard { background: var(--cp-bg-primary); border-radius: var(--cp-radius-card); box-shadow: var(--cp-shadow-card); overflow: hidden; display: flex; flex-direction: column; }
+  .ef-gcard__photo { height: 96px; display: flex; align-items: center; justify-content: center; position: relative; }
+  .ef-gcard__photo.navy { background: linear-gradient(160deg, var(--cp-navy), #3c5a7d); }
+  .ef-gcard__photo.mint { background: linear-gradient(160deg, var(--cp-mint), #5fa78a); }
+  .ef-gcard__photo.coral { background: linear-gradient(160deg, var(--cp-coral), #d45b3d); }
+  .ef-gcard__photo svg { opacity: 0.35; width: 36px; height: 36px; color: #fff; }
+  .ef-gcard__badge { position: absolute; top: 8px; left: 8px; font-size: 9px; font-weight: 800; text-transform: uppercase; padding: 3px 8px; border-radius: 999px; color: #fff; }
+  .ef-gcard__badge.perdida { background: var(--cp-coral); }
+  .ef-gcard__badge.encontrada { background: var(--cp-success); }
+  .ef-gcard__body { padding: 10px 12px 12px; cursor: pointer; flex: 1; }
+  .ef-gcard__name { font-size: 14px; font-weight: 800; }
+  .ef-gcard__meta { font-size: 11px; color: var(--cp-text-secondary); margin: 1px 0 6px; }
+  .ef-gcard__hint { font-size: 11px; color: var(--cp-navy); font-weight: 600; margin-bottom: 8px; }
+  .ef-gcard__actions { display: flex; flex-direction: column; gap: 6px; padding: 0 12px 12px; }
+  .ef-gcard__actions .cp-btn { padding: 8px 10px; font-size: 11px; }
+  .ef-gcard__report { background: none; border: none; color: var(--cp-text-secondary); font-size: 10px; text-decoration: underline; padding: 2px 12px 10px; align-self: flex-start; }
 
   #ef-map { height: 220px; border-radius: var(--cp-radius-card); overflow: hidden; box-shadow: var(--cp-shadow-card); }
   .leaflet-pane, .leaflet-control { z-index: 5 !important; }
@@ -32,24 +58,9 @@
   .ef-publish-banner__text { flex: 1; font-size: 13px; font-weight: 600; color: var(--cp-navy); }
   .ef-publish-banner__text span { display: block; font-size: 12px; font-weight: 400; color: var(--cp-text-secondary); margin-top: 2px; }
 
-  .ef-card { background: var(--cp-bg-primary); border-radius: var(--cp-radius-card); box-shadow: var(--cp-shadow-card); overflow: hidden; }
-  .ef-card__photo { height: 130px; display: flex; align-items: center; justify-content: center; position: relative; }
-  .ef-card__photo.navy { background: linear-gradient(160deg, var(--cp-navy), #3c5a7d); }
-  .ef-card__photo.mint { background: linear-gradient(160deg, var(--cp-mint), #5fa78a); }
-  .ef-card__photo.coral { background: linear-gradient(160deg, var(--cp-coral), #d45b3d); }
-  .ef-card__photo svg { opacity: 0.35; width: 48px; height: 48px; color: #fff; }
   .ef-badge { position: absolute; top: 10px; left: 10px; font-size: 10px; font-weight: 800; text-transform: uppercase; padding: 4px 10px; border-radius: 999px; color: #fff; }
   .ef-badge.perdida { background: var(--cp-coral); }
   .ef-badge.encontrada { background: var(--cp-success); }
-  .ef-card__body { padding: 14px 16px; }
-  .ef-card__name { font-size: 16px; font-weight: 800; }
-  .ef-card__meta { font-size: 12px; color: var(--cp-text-secondary); margin: 2px 0 8px; }
-  .ef-card__desc { font-size: 13px; color: var(--cp-text-secondary); line-height: 1.4; margin-bottom: 4px; }
-  .ef-card__caract { font-size: 12px; color: var(--cp-navy); background: var(--cp-bg-secondary); padding: 8px 10px; border-radius: 10px; margin: 8px 0; }
-  .ef-card__updates { font-size: 11px; color: var(--cp-text-secondary); margin-bottom: 8px; }
-  .ef-card__actions { display: flex; gap: 8px; flex-wrap: wrap; }
-  .ef-card__actions .cp-btn { width: auto; padding: 9px 14px; font-size: 12px; }
-  .ef-report-link { background: none; border: none; color: var(--cp-text-secondary); font-size: 11px; text-decoration: underline; padding: 4px; margin-top: 4px; }
 
   .sighting-search { display: flex; gap: 8px; margin-bottom: 8px; }
   .sighting-search .cp-field { margin-bottom: 0; flex: 1; min-width: 0; }
@@ -79,6 +90,29 @@
   .ef-timeline-item__text { font-size: 12px; color: var(--cp-text-secondary); margin-top: 2px; }
   .ef-detail-section-title { font-size: 12px; font-weight: 800; text-transform: uppercase; color: var(--cp-text-secondary); margin: 14px 0 2px; }
   .ef-detail-close { background: none; border: none; font-size: 13px; color: var(--cp-text-secondary); text-decoration: underline; padding: 4px; margin-top: 10px; }
+
+  .ef-detail-header { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .ef-detail-header__back { background: none; border: none; color: var(--cp-navy); flex-shrink: 0; }
+  .ef-detail-header__info { flex: 1; min-width: 0; }
+  .ef-detail-header__name { font-size: 18px; font-weight: 800; }
+  .ef-detail-header__time { font-size: 12px; color: var(--cp-text-secondary); }
+  .ef-detail-photo { height: 170px; border-radius: var(--cp-radius-card); display: flex; align-items: center; justify-content: center; margin-bottom: 12px; position: relative; }
+  .ef-detail-photo.navy { background: linear-gradient(160deg, var(--cp-navy), #3c5a7d); }
+  .ef-detail-photo.mint { background: linear-gradient(160deg, var(--cp-mint), #5fa78a); }
+  .ef-detail-photo.coral { background: linear-gradient(160deg, var(--cp-coral), #d45b3d); }
+  .ef-detail-photo svg { opacity: 0.35; width: 56px; height: 56px; color: #fff; }
+  .ef-detail-lastseen { display: flex; align-items: center; gap: 8px; background: var(--cp-bg-secondary); border-radius: 12px; padding: 10px 12px; font-size: 13px; margin-bottom: 12px; }
+  .ef-detail-lastseen__text { flex: 1; }
+  .ef-detail-lastseen__text b { display: block; font-size: 13px; }
+  .ef-detail-lastseen__text span { font-size: 11px; color: var(--cp-text-secondary); }
+
+  .ef-paso-item { width: 100%; text-align: left; background: var(--cp-bg-secondary); border: none; border-radius: 10px; padding: 10px 12px; cursor: pointer; }
+  .ef-paso-item__zona { font-size: 13px; font-weight: 700; color: var(--cp-navy); }
+  .ef-paso-item__fecha { font-size: 11px; color: var(--cp-text-secondary); margin-top: 1px; }
+
+  #step-map { height: 160px; border-radius: var(--cp-radius-card); overflow: hidden; margin: 10px 0; }
+  /* Se abre encima de la ficha de detalle (otro modal ya abierto), por eso necesita más z-index. */
+  #step-modal { z-index: 60; }
 </style>
 </head>
 <body>
@@ -86,7 +120,12 @@
     <div id="cp-topbar"></div>
 
     <div class="cp-content">
-      <h1 class="cp-h1" style="margin-top:0;">Encuéntrame</h1>
+      <div class="cp-search">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input type="text" id="ef-search" placeholder="Busca mascotas" />
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      </div>
+      <div class="ef-subtitle">Con la ayuda de todos, los peludos vuelven a casa</div>
 
       <a class="ef-publish-banner" href="cuenta.html">
         <div class="ef-publish-banner__text">
@@ -96,9 +135,15 @@
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--cp-navy);flex-shrink:0;"><path d="m9 18 6-6-6-6"/></svg>
       </a>
 
-      <div class="ef-tabs">
-        <button class="ef-tab is-active" data-estado="perdida">Perdidas</button>
-        <button class="ef-tab" data-estado="encontrada">Encontradas</button>
+      <div class="ef-tabs-row">
+        <div class="ef-tabs">
+          <button class="ef-tab is-active" data-especie="Perro">Perros</button>
+          <button class="ef-tab" data-especie="Gato">Gatos</button>
+          <button class="ef-tab" data-especie="Otro">Otros</button>
+        </div>
+        <button type="button" class="ef-filter-btn" id="ef-filter-btn" title="Filtros">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
+        </button>
       </div>
 
       <div id="ef-map"></div>
@@ -109,11 +154,39 @@
         <span><i style="background:#249689"></i>Encontrada</span>
       </div>
 
-      <div id="ef-list" style="display:flex;flex-direction:column;gap:14px;"></div>
+      <div class="ef-grid" id="ef-list"></div>
       <div class="cp-empty" id="ef-empty" style="display:none;">No hay casos para mostrar por ahora.</div>
     </div>
 
     <div id="cp-nav"></div>
+  </div>
+
+  <!-- Modal: filtro de estado -->
+  <div class="cp-modal-overlay" id="filter-modal">
+    <div class="cp-modal">
+      <div class="cp-modal__title">Filtrar por estado</div>
+      <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px;">
+        <button type="button" class="cp-btn cp-btn--outline-navy" data-filtro-estado="perdida">Perdidas</button>
+        <button type="button" class="cp-btn cp-btn--outline-navy" data-filtro-estado="encontrada">Encontradas</button>
+        <button type="button" class="cp-btn cp-btn--outline-navy" data-filtro-estado="todas">Todas</button>
+      </div>
+      <div class="cp-modal__actions">
+        <button type="button" class="cp-btn cp-btn--outline-navy" id="filter-cancel">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: detalle de un paso del historial (info + mapa del punto) -->
+  <div class="cp-modal-overlay" id="step-modal">
+    <div class="cp-modal">
+      <div class="cp-modal__title" id="step-title">Ubicación</div>
+      <div class="ef-detail-row" style="border-top:none;"><div class="ef-detail-row__label">Actualizado</div><div class="ef-detail-row__value" id="step-fecha"></div></div>
+      <div class="ef-detail-row" id="step-comentario-row"><div class="ef-detail-row__label">Comentario</div><div class="ef-detail-row__value" id="step-comentario"></div></div>
+      <div id="step-map"></div>
+      <div class="cp-modal__actions">
+        <button type="button" class="cp-btn cp-btn--outline-navy" id="step-close">Cerrar</button>
+      </div>
+    </div>
   </div>
 
   <!-- Modal: reportar publicación -->
@@ -137,21 +210,20 @@
   <!-- Modal: detalle de la publicación (info completa + actualizaciones de la comunidad) -->
   <div class="cp-modal-overlay" id="detail-modal">
     <div class="cp-modal" style="max-height:85vh;overflow-y:auto;">
-      <div class="cp-modal__title" id="detail-title">Detalle</div>
       <div id="detail-body"></div>
-      <div class="cp-modal__actions" id="detail-actions" style="margin-top:14px;"></div>
-      <button type="button" class="ef-detail-close" id="detail-close">Cerrar</button>
+      <div class="cp-modal__actions" id="detail-actions" style="margin-top:14px;flex-direction:column;"></div>
+      <button type="button" class="cp-btn cp-btn--outline-navy" id="detail-close" style="margin-top:10px;">Volver</button>
     </div>
   </div>
 
-  <!-- Modal: "Creo que la vi" (buscar dirección/lugar o tocar el mapa) -->
+  <!-- Modal: "+ Nueva ubicación" (buscar dirección/esquina o tocar el mapa) -->
   <div class="cp-modal-overlay" id="sighting-modal">
     <div class="cp-modal">
       <div class="cp-modal__title">¿Dónde creés haberla visto?</div>
-      <div class="cp-modal__subtitle">Buscá una dirección, esquina o lugar (ej: "Shopping Montevideo", "18 de Julio y Yaguarón"), o tocá directo en el mapa.</div>
+      <div class="cp-modal__subtitle">Buscá una dirección o esquina (ej: "Shopping Montevideo", "18 de Julio y Yaguarón"), o tocá directo en el mapa.</div>
 
       <div class="sighting-search">
-        <input class="cp-field" id="sighting-search-input" placeholder="Dirección, esquina o lugar..." />
+        <input class="cp-field" id="sighting-search-input" placeholder="Ingresa dirección o esquinas" />
         <button type="button" class="cp-btn cp-btn--outline-navy cp-btn--sm" id="sighting-search-btn">Buscar</button>
       </div>
       <div id="sighting-results" class="sighting-results"></div>
@@ -164,7 +236,7 @@
 
       <div class="cp-modal__actions">
         <button type="button" class="cp-btn cp-btn--outline-navy" id="sighting-cancel">Cancelar</button>
-        <button type="button" class="cp-btn cp-btn--mint" id="sighting-confirm" disabled>Confirmar ubicación</button>
+        <button type="button" class="cp-btn cp-btn--mint" id="sighting-confirm" disabled>Enviar</button>
       </div>
     </div>
   </div>
@@ -177,9 +249,12 @@
 
     let map, markersLayer, mapReady = false;
     let currentEstado = "perdida";
+    let currentEspecie = "Perro";
+    let currentSearch = "";
     let currentUser = null;
     let currentReportPostId = null;
     let currentPosts = [];
+    let allFetchedPosts = [];
 
     // Color del pin según hace cuánto se perdió, para poder ver de un
     // vistazo las zonas donde más mascotas se pierden (y hace cuánto).
@@ -229,7 +304,15 @@
     }
 
     async function loadPosts() {
-      const posts = await getEncontramePosts({ estado: currentEstado });
+      const estadoParaConsulta = currentEstado === "todas" ? undefined : currentEstado;
+      allFetchedPosts = await getEncontramePosts({ estado: estadoParaConsulta });
+      const texto = currentSearch.trim().toLowerCase();
+      const posts = allFetchedPosts.filter((post) => {
+        const matchEspecie = (post.especie || "Otro") === currentEspecie
+          || (currentEspecie === "Otro" && !["Perro", "Gato"].includes(post.especie));
+        const matchTexto = !texto || (post.nombreMascota || "").toLowerCase().includes(texto);
+        return matchEspecie && matchTexto;
+      });
       currentPosts = posts;
       const empty = document.getElementById("ef-empty");
       empty.style.display = posts.length ? "none" : "block";
@@ -270,45 +353,40 @@
 
       const list = document.getElementById("ef-list");
       list.innerHTML = posts.map((post) => {
-        const isOwner = currentUser && post.duenoUid === currentUser.uid;
-        const updates = (post.historialUbicaciones || []).length;
+        const edadTxt = post.edad ? ", " + post.edad : "";
+        const fechaTxt = formatFecha(post.fecha);
         return `
-          <div class="ef-card" data-post="${post.id}">
-            <div class="ef-card__photo ${post.color || "coral"}">
+          <div class="ef-gcard" data-post="${post.id}">
+            <div class="ef-gcard__photo ${post.color || "coral"}">
               ${pawIcon()}
-              <span class="ef-badge ${post.estado}">${post.estado}</span>
+              <span class="ef-gcard__badge ${post.estado}">${post.estado}</span>
             </div>
-            <div class="ef-card__body">
-              <div class="ef-card__name">${post.nombreMascota}</div>
-              <div class="ef-card__meta">${post.especie || ""}${post.zona ? " · " + post.zona : ""}</div>
-              ${post.descripcion ? `<div class="ef-card__desc">${post.descripcion}</div>` : ""}
-              ${post.caracteristicas ? `<div class="ef-card__caract">📌 ${post.caracteristicas}</div>` : ""}
-              ${updates ? `<div class="ef-card__updates">👥 ${updates} actualización(es) de la comunidad</div>` : ""}
-              <div class="ef-card__actions">
-                ${post.estado === "perdida" ? `<button class="cp-btn cp-btn--mint" data-sighting="${post.id}">Creo que la vi</button>` : ""}
-                ${isOwner && post.estado === "perdida" ? `<button class="cp-btn cp-btn--outline-navy" data-found="${post.id}">Marcar encontrada</button>` : ""}
-              </div>
-              <button class="ef-report-link" data-report="${post.id}">🚩 Reportar esta publicación</button>
+            <div class="ef-gcard__body">
+              <div class="ef-gcard__name">${post.nombreMascota}</div>
+              <div class="ef-gcard__meta">${post.especie || ""}${edadTxt}${post.zona ? " · " + post.zona : ""}${fechaTxt ? "<br>" + fechaTxt : ""}</div>
+              ${post.estado === "perdida" ? `<div class="ef-gcard__hint">Si tenés info, ¡contactanos!</div>` : ""}
             </div>
+            <div class="ef-gcard__actions">
+              ${post.estado === "perdida" ? `<button class="cp-btn cp-btn--mint" data-sighting="${post.id}">Tengo info</button>` : ""}
+              <button class="cp-btn cp-btn--outline-navy" data-contactar="${post.id}">Contactar con dueños</button>
+            </div>
+            <button class="ef-gcard__report" data-report="${post.id}">🚩 Reportar</button>
           </div>`;
       }).join("");
 
       list.querySelectorAll("[data-sighting]").forEach((btn) => btn.addEventListener("click", () => {
         openSightingModal(btn.dataset.sighting);
       }));
-      list.querySelectorAll("[data-found]").forEach((btn) => btn.addEventListener("click", async () => {
-        if (!confirm("¿Marcar esta mascota como encontrada?")) return;
-        await setPostStatus(btn.dataset.found, "encontrada");
-        showToast("¡Encontrada! Gracias por avisar.");
-        loadPosts();
+      list.querySelectorAll("[data-contactar]").forEach((btn) => btn.addEventListener("click", () => {
+        showToast("El chat interno con el dueño llega muy pronto. Mientras tanto podés usar \"Tengo info\".");
       }));
       list.querySelectorAll("[data-report]").forEach((btn) => btn.addEventListener("click", (e) => {
         e.stopPropagation();
         currentReportPostId = btn.dataset.report;
         document.getElementById("report-modal").classList.add("is-open");
       }));
-      list.querySelectorAll(".ef-card").forEach((card) => {
-        card.querySelector(".ef-card__body").addEventListener("click", (e) => {
+      list.querySelectorAll(".ef-gcard").forEach((card) => {
+        card.querySelector(".ef-gcard__body").addEventListener("click", (e) => {
           if (e.target.closest("button")) return;
           openDetailModal(card.dataset.post);
         });
@@ -317,36 +395,78 @@
 
     // --- Modal de detalle: info completa + actualizaciones de la comunidad ---
 
+    function haceCuanto(value) {
+      try {
+        const d = value && typeof value.toDate === "function" ? value.toDate() : new Date(value);
+        const horas = (Date.now() - d.getTime()) / (1000 * 60 * 60);
+        if (!isFinite(horas) || horas < 0) return "";
+        if (horas < 1) return "Hace unos minutos";
+        if (horas < 24) return `Hace ${Math.round(horas)} hora${Math.round(horas) === 1 ? "" : "s"}`;
+        const dias = Math.round(horas / 24);
+        return `Hace ${dias} día${dias === 1 ? "" : "s"}`;
+      } catch { return ""; }
+    }
+
     function openDetailModal(postId) {
       const post = currentPosts.find((p) => p.id === postId);
       if (!post) return;
       const isOwner = currentUser && post.duenoUid === currentUser.uid;
       const updates = [...(post.historialUbicaciones || [])].sort((a, b) => new Date(b.fecha) - new Date(a.fecha));
+      const ultimaZona = updates.length ? (updates[0].comentario || post.zona) : post.zona;
+      const ultimaFecha = updates.length ? updates[0].fecha : post.fecha;
 
-      document.getElementById("detail-title").textContent = post.nombreMascota;
       document.getElementById("detail-body").innerHTML = `
-        <span class="ef-badge ${post.estado}" style="position:static;display:inline-block;margin-bottom:10px;">${post.estado}</span>
-        <div class="ef-detail-row"><div class="ef-detail-row__label">Especie</div><div class="ef-detail-row__value">${post.especie || "-"}</div></div>
-        <div class="ef-detail-row"><div class="ef-detail-row__label">Zona</div><div class="ef-detail-row__value">${post.zona || "-"}</div></div>
-        <div class="ef-detail-row"><div class="ef-detail-row__label">Publicado</div><div class="ef-detail-row__value">${formatFecha(post.fecha) || "-"}</div></div>
+        <div class="ef-detail-header">
+          <button type="button" class="ef-detail-header__back" id="detail-back-btn">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>
+          </button>
+          <div class="ef-detail-header__info">
+            <div class="ef-detail-header__name">${post.nombreMascota}</div>
+            <div class="ef-detail-header__time">${haceCuanto(post.fecha)}</div>
+          </div>
+          <span class="ef-badge ${post.estado}" style="position:static;display:inline-block;">${post.estado}</span>
+        </div>
+
+        <div class="ef-detail-photo ${post.color || "coral"}">${pawIcon()}</div>
+
+        <div class="ef-detail-lastseen">
+          <span>📍</span>
+          <div class="ef-detail-lastseen__text">
+            <b>Visto por última vez en: ${post.zona || "zona sin especificar"}</b>
+            <span>🕐 ${haceCuanto(ultimaFecha)}</span>
+          </div>
+        </div>
+
+        <div class="ef-detail-row"><div class="ef-detail-row__label">Especie</div><div class="ef-detail-row__value">${post.especie || "-"}${post.edad ? ", " + post.edad : ""}</div></div>
         ${post.descripcion ? `<div class="ef-detail-row"><div class="ef-detail-row__label">Descripción</div><div class="ef-detail-row__value">${post.descripcion}</div></div>` : ""}
         ${post.caracteristicas ? `<div class="ef-detail-row"><div class="ef-detail-row__label">Características</div><div class="ef-detail-row__value">📌 ${post.caracteristicas}</div></div>` : ""}
         ${isOwner && post.duenoEmail ? `<div class="ef-detail-row"><div class="ef-detail-row__label">Contacto dueño</div><div class="ef-detail-row__value">${post.duenoEmail}</div></div>` : ""}
-        <div class="ef-detail-section-title">Actualizaciones de la comunidad (${updates.length})</div>
+
+        <div class="ef-detail-section-title">MIS PASOS (${updates.length})</div>
         ${updates.length
-          ? `<div class="ef-timeline">${updates.map((h) => `
-              <div class="ef-timeline-item">
-                <div class="ef-timeline-item__date">${formatFecha(h.fecha)}</div>
-                <div class="ef-timeline-item__text">${h.comentario || "Posible avistamiento"}</div>
-              </div>`).join("")}</div>`
-          : `<div class="cp-muted" style="font-size:13px;">Todavía no hay actualizaciones de la comunidad.</div>`}
+          ? `<div class="ef-timeline">${updates.map((h, i) => `
+              <button type="button" class="ef-paso-item" data-step="${i}">
+                <div class="ef-paso-item__zona">📍 ${h.comentario || "Posible avistamiento"}</div>
+                <div class="ef-paso-item__fecha">Actualizado el: ${formatFecha(h.fecha)}</div>
+              </button>`).join("")}</div>`
+          : `<div class="cp-muted" style="font-size:13px;">Todavía no hay pasos cargados por la comunidad.</div>`}
       `;
+
+      document.getElementById("detail-body").querySelectorAll("[data-step]").forEach((btn) => {
+        btn.addEventListener("click", () => openStepModal(post, updates[Number(btn.dataset.step)]));
+      });
+      document.getElementById("detail-back-btn").addEventListener("click", () => {
+        document.getElementById("detail-modal").classList.remove("is-open");
+      });
 
       const actions = document.getElementById("detail-actions");
       actions.innerHTML = `
-        ${post.estado === "perdida" ? `<button type="button" class="cp-btn cp-btn--mint" id="detail-sighting-btn">Creo que la vi</button>` : ""}
+        ${post.estado === "perdida" ? `<button type="button" class="cp-btn cp-btn--navy" id="detail-current-location-btn">📍 Enviar ubicación actual</button>` : ""}
+        ${post.estado === "perdida" ? `<button type="button" class="cp-btn cp-btn--mint" id="detail-sighting-btn">+ Nueva ubicación</button>` : ""}
         ${isOwner && post.estado === "perdida" ? `<button type="button" class="cp-btn cp-btn--outline-navy" id="detail-found-btn">Marcar encontrada</button>` : ""}
       `;
+      const currentLocBtn = document.getElementById("detail-current-location-btn");
+      if (currentLocBtn) currentLocBtn.addEventListener("click", () => sendCurrentLocation(post));
       const sightingBtn = document.getElementById("detail-sighting-btn");
       if (sightingBtn) sightingBtn.addEventListener("click", () => {
         document.getElementById("detail-modal").classList.remove("is-open");
@@ -363,6 +483,65 @@
 
       document.getElementById("detail-modal").classList.add("is-open");
     }
+
+    // Botón "📍 Enviar ubicación actual": manda, con un solo toque, la
+    // ubicación GPS del celular de quien está mirando la ficha como un
+    // posible avistamiento (sin tener que buscar nada).
+    function sendCurrentLocation(post) {
+      if (!navigator.geolocation) {
+        showToast("Tu navegador no permite acceder a la ubicación.");
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        async (pos) => {
+          const { latitude: lat, longitude: lng } = pos.coords;
+          if (!confirm(`¿Confirmás enviar tu ubicación actual como posible avistamiento de ${post.nombreMascota}? Se va a sumar al mapa y se va a avisar al dueño.`)) return;
+          await addLocationUpdate(post.id, { lat, lng, comentario: "Ubicación actual enviada por un usuario" });
+          document.getElementById("detail-modal").classList.remove("is-open");
+          showToast("¡Gracias! Enviamos tu ubicación actual.");
+          await loadPosts();
+        },
+        (err) => showToast("No pudimos obtener tu ubicación: " + (err.message || "revisá los permisos del navegador"))
+      );
+    }
+
+    // --- Modal de un paso puntual de "MIS PASOS": info + mapa de ese punto ---
+    let stepMap, stepMapReady = false;
+
+    function openStepModal(post, update) {
+      document.getElementById("step-title").textContent = post.nombreMascota;
+      document.getElementById("step-fecha").textContent = formatFecha(update.fecha) || "-";
+      const comentarioRow = document.getElementById("step-comentario-row");
+      if (update.comentario) {
+        comentarioRow.style.display = "flex";
+        document.getElementById("step-comentario").textContent = update.comentario;
+      } else {
+        comentarioRow.style.display = "none";
+      }
+      document.getElementById("step-modal").classList.add("is-open");
+      setTimeout(() => {
+        try {
+          if (typeof L === "undefined") throw new Error("Leaflet no disponible");
+          if (!stepMapReady) {
+            stepMap = L.map("step-map", { zoomControl: false }).setView([update.lat, update.lng], 15);
+            L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "&copy; OpenStreetMap", maxZoom: 18 }).addTo(stepMap);
+            stepMapReady = true;
+          } else {
+            stepMap.eachLayer((l) => { if (l instanceof L.Marker) stepMap.removeLayer(l); });
+            stepMap.setView([update.lat, update.lng], 15);
+          }
+          L.marker([update.lat, update.lng]).addTo(stepMap);
+          stepMap.invalidateSize();
+        } catch (err) {
+          const el = document.getElementById("step-map");
+          if (el) el.outerHTML = '<div class="cp-banner">No pudimos cargar el mapa de este punto (revisá tu conexión).</div>';
+        }
+      }, 50);
+    }
+
+    document.getElementById("step-close").addEventListener("click", () => {
+      document.getElementById("step-modal").classList.remove("is-open");
+    });
 
     document.getElementById("detail-close").addEventListener("click", () => {
       document.getElementById("detail-modal").classList.remove("is-open");
@@ -485,9 +664,37 @@
       tab.addEventListener("click", () => {
         document.querySelectorAll(".ef-tab").forEach((t) => t.classList.remove("is-active"));
         tab.classList.add("is-active");
-        currentEstado = tab.dataset.estado;
+        currentEspecie = tab.dataset.especie;
         loadPosts();
       });
+    });
+
+    // Filtro de estado (Perdidas / Encontradas / Todas), accesible desde el
+    // ícono de filtro junto a las pestañas de especie.
+    document.getElementById("ef-filter-btn").addEventListener("click", () => {
+      document.getElementById("filter-modal").classList.add("is-open");
+    });
+    document.getElementById("filter-cancel").addEventListener("click", () => {
+      document.getElementById("filter-modal").classList.remove("is-open");
+    });
+    document.querySelectorAll("[data-filtro-estado]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        currentEstado = btn.dataset.filtroEstado;
+        const filterBtn = document.getElementById("ef-filter-btn");
+        filterBtn.classList.toggle("has-filter", currentEstado !== "perdida");
+        document.getElementById("filter-modal").classList.remove("is-open");
+        loadPosts();
+      });
+    });
+
+    // Buscador por nombre de mascota.
+    let searchTimer = null;
+    document.getElementById("ef-search").addEventListener("input", (e) => {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(() => {
+        currentSearch = e.target.value;
+        loadPosts();
+      }, 250);
     });
 
     document.getElementById("report-cancel").addEventListener("click", () => document.getElementById("report-modal").classList.remove("is-open"));
