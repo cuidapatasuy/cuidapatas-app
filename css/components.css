@@ -66,6 +66,147 @@
   border: 1px solid var(--cp-alternate);
 }
 
+/* ---------- Menú lateral (drawer del ícono hamburguesa) ---------- */
+.cp-drawer-overlay {
+  position: fixed;
+  /* Arranca debajo de la barra superior y termina arriba del nav inferior:
+     así el ícono de hamburguesa (para volver a tocarlo y cerrar) y el nav
+     quedan siempre visibles y clickeables, nunca tapados por el drawer. */
+  top: var(--cp-header-h);
+  left: 0;
+  right: 0;
+  bottom: var(--cp-nav-h);
+  background: rgba(31, 42, 55, 0.45);
+  z-index: 60;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+.cp-drawer-overlay.is-open { opacity: 1; pointer-events: auto; }
+.cp-drawer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: 82%;
+  max-width: 320px;
+  background: var(--cp-bg-primary);
+  box-shadow: 4px 0 24px rgba(31, 42, 55, 0.18);
+  transform: translateX(-100%);
+  transition: transform 0.28s cubic-bezier(.32,.72,0,1);
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+}
+.cp-drawer-overlay.is-open .cp-drawer { transform: translateX(0); }
+.cp-drawer__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 16px 14px;
+  border-bottom: 1px solid var(--cp-alternate);
+  flex-shrink: 0;
+}
+.cp-drawer__title { font-size: 18px; font-weight: 800; color: var(--cp-navy); }
+.cp-drawer__close {
+  background: none;
+  border: none;
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--cp-text-secondary);
+}
+.cp-drawer__section { padding: 10px 8px; }
+.cp-drawer__section + .cp-drawer__section { border-top: 1px solid var(--cp-alternate); }
+.cp-drawer__label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: var(--cp-text-secondary);
+  padding: 8px 12px 4px;
+}
+.cp-drawer__row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 11px 12px;
+  border-radius: 12px;
+  border: none;
+  background: none;
+  text-align: left;
+  color: var(--cp-text-primary);
+  font-size: 14.5px;
+  font-weight: 600;
+}
+.cp-drawer__row:active { background: var(--cp-bg-secondary); }
+.cp-drawer__row--danger { color: var(--cp-error); }
+.cp-drawer__row-icon {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  color: var(--cp-navy);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.cp-drawer__row--danger .cp-drawer__row-icon { color: var(--cp-error); }
+.cp-drawer__row-chevron { margin-left: auto; color: var(--cp-text-secondary); flex-shrink: 0; }
+.cp-drawer__switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 12px;
+}
+.cp-drawer__switch-row-label { display: flex; align-items: center; gap: 12px; font-size: 14.5px; font-weight: 600; }
+.cp-switch { position: relative; width: 42px; height: 24px; flex-shrink: 0; display: inline-block; }
+.cp-switch input { opacity: 0; width: 0; height: 0; position: absolute; }
+.cp-switch__track {
+  position: absolute;
+  inset: 0;
+  background: var(--cp-alternate);
+  border-radius: 999px;
+  transition: background 0.15s ease;
+  cursor: pointer;
+}
+.cp-switch__track::before {
+  content: "";
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  left: 3px;
+  top: 3px;
+  background: #fff;
+  border-radius: 50%;
+  transition: transform 0.15s ease;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.25);
+}
+.cp-switch input:checked + .cp-switch__track { background: var(--cp-mint); }
+.cp-switch input:checked + .cp-switch__track::before { transform: translateX(18px); }
+.cp-drawer__footer {
+  margin-top: auto;
+  padding: 14px 20px calc(14px + env(safe-area-inset-bottom));
+  font-size: 11px;
+  color: var(--cp-text-secondary);
+  text-align: center;
+  flex-shrink: 0;
+}
+
+/* Tarjetas de contacto de emergencia veterinaria (dentro del modal) */
+.cp-emg-card {
+  background: var(--cp-bg-secondary);
+  border-radius: 14px;
+  padding: 12px 14px;
+  margin-bottom: 10px;
+}
+.cp-emg-card__name { font-weight: 800; font-size: 14.5px; color: var(--cp-text-primary); }
+.cp-emg-card__desc { font-size: 12px; color: var(--cp-text-secondary); margin: 2px 0 8px; line-height: 1.4; }
+.cp-emg-card__actions { display: flex; gap: 8px; }
+
 /* ---------- Buscador ---------- */
 .cp-search {
   margin: 14px 16px 0;
@@ -319,6 +460,16 @@ select.cp-field {
   padding: 20px;
   transform: translateY(100%);
   transition: transform 0.28s cubic-bezier(.32,.72,0,1);
+  /* Sin este límite, un formulario largo (muchos campos) puede crecer
+     más alto que la pantalla y "salirse" por arriba del overlay sin
+     forma de llegar al botón del final — se nota más cuando el teclado
+     nativo achica el espacio visible. Con max-height + scroll propio,
+     el contenido del modal siempre es alcanzable aunque el teclado esté
+     abierto. */
+  max-height: 85vh;
+  max-height: 85dvh;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
 }
 @media (min-width: 900px) {
   .cp-modal-overlay { align-items: center; }
