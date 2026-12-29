@@ -54,9 +54,15 @@ export async function renderBottomNav(activeKey) {
   if (!el) return;
   el.classList.add("cp-nav");
 
+  // activeKey es opcional: en pantallas que no son ninguna de las 4
+  // secciones principales (ej. veterinarias.html, parques.html) el nav se
+  // muestra igual, como acceso directo, pero sin marcar ninguna como activa.
+  const isKnownSection = NAV_ITEMS.some((item) => item.key === activeKey);
+
   // Al visitar una sección, se apaga su propio punto rojo (regla confirmada:
-  // el punto es binario y se resetea al entrar a esa sección).
-  await markSectionVisited(activeKey);
+  // el punto es binario y se resetea al entrar a esa sección). Sólo aplica
+  // cuando activeKey es una sección real.
+  if (isKnownSection) await markSectionVisited(activeKey);
   const notif = await getNotificationState();
 
   el.innerHTML = NAV_ITEMS.map((item) => {
