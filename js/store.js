@@ -699,7 +699,7 @@ export async function publishLostPet(mascotaId, { zona, descripcion, caracterist
     estado: "perdida",
     duenoUid: user?.uid,
     duenoEmail: user?.email,
-    color: mascota.color || "coral",
+    color: mascota.color || "navy",
     historialUbicaciones: [],
     fecha: new Date().toISOString(),
   };
