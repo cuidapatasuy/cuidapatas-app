@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="es-UY">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>CuidaPatas — Panel de administración</title>
+<link rel="manifest" href="manifest.json" />
+<meta name="theme-color" content="#28415F" />
+<link rel="icon" href="icons/favicon.png" />
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<link rel="stylesheet" href="css/tokens.css" />
+<link rel="stylesheet" href="css/components.css" />
+<style>
+  .tabs { display: flex; gap: 8px; }
+  .tab-btn {
+    flex: 1; padding: 10px; border-radius: var(--cp-radius-pill); border: 1.5px solid var(--cp-alternate);
+    background: var(--cp-bg-primary); font-weight: 700; font-size: 13px; color: var(--cp-text-secondary);
+  }
+  .tab-btn.is-active { background: var(--cp-navy); color: #fff; border-color: var(--cp-navy); }
+  .admin-panel { display: none; flex-direction: column; gap: 14px; }
+  .admin-panel.is-active { display: flex; }
+
+  .admin-form { background: var(--cp-bg-primary); border-radius: var(--cp-radius-card); box-shadow: var(--cp-shadow-card); padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+  .admin-form__title { font-weight: 800; font-size: 14px; margin-bottom: 2px; }
+  .form-row { display: flex; gap: 10px; }
+  .form-row > * { flex: 1; }
+  .checkbox-line { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--cp-text-secondary); }
+  select.cp-field { appearance: none; background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="%236B7684" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>'); background-repeat: no-repeat; background-position: right 14px center; }
+
+  .item-row {
+    display: flex; align-items: center; gap: 10px; padding: 12px 14px;
+    background: var(--cp-bg-primary); border-radius: 14px; box-shadow: var(--cp-shadow-card);
+  }
+  .item-row.is-inactive { opacity: 0.5; }
+  .item-row__swatch { width: 10px; height: 36px; border-radius: 6px; flex-shrink: 0; }
+  .item-row__swatch.navy { background: var(--cp-navy); }
+  .item-row__swatch.mint { background: var(--cp-mint); }
+  .item-row__swatch.coral { background: var(--cp-coral); }
+  .item-row__body { flex: 1; min-width: 0; }
+  .item-row__title { font-weight: 700; font-size: 14px; }
+  .item-row__subtitle { font-size: 12px; color: var(--cp-text-secondary); }
+  .item-row__actions { display: flex; gap: 6px; flex-shrink: 0; }
+  .icon-btn { width: 32px; height: 32px; border-radius: 10px; border: none; background: var(--cp-bg-secondary); display: flex; align-items: center; justify-content: center; }
+  .not-admin { text-align: center; padding: 60px 24px; }
+</style>
+</head>
+<body>
+  <div class="cp-app" id="not-admin-view" style="display:none;">
+    <div id="cp-topbar"></div>
+    <div class="not-admin">
+      <div style="font-size:40px;">🔒</div>
+      <h1 class="cp-h1">No tenés acceso a esta sección</h1>
+      <p class="cp-muted">El panel de administración es solo para la cuenta de la fundadora.</p>
+      <a class="cp-btn cp-btn--navy" href="home.html" style="margin-top:16px;display:inline-flex;width:auto;padding-left:24px;padding-right:24px;">Volver al inicio</a>
+    </div>
+  </div>
+
+  <div class="cp-app" id="admin-view" style="display:none;">
+    <div class="cp-topbar">
+      <a href="home.html" style="display:flex;align-items:center;">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>
+      </a>
+      <div class="cp-topbar__logo"><span style="color:var(--cp-navy)">Cuida</span><span style="color:var(--cp-coral)">Patas</span></div>
+      <div style="width:22px;"></div>
+    </div>
+
+    <div class="cp-content">
+      <h1 class="cp-h1" style="margin-top:0;">Panel de administración</h1>
+      <p class="cp-muted" id="storage-note"></p>
+
+      <div class="tabs">
+        <button class="tab-btn is-active" data-tab="promos">Promociones</button>
+        <button class="tab-btn" data-tab="servicios">Servicios</button>
+      </div>
+
+      <!-- Promociones -->
+      <div class="admin-panel is-active" id="panel-promos">
+        <form class="admin-form" id="promo-form">
+          <div class="admin-form__title" id="promo-form-title">Nueva promoción</div>
+          <input type="hidden" id="promo-id" />
+          <input class="cp-field" id="promo-titulo" placeholder="Título (ej: Campaña de esterilización)" required />
+          <input class="cp-field" id="promo-subtitulo" placeholder="Subtítulo (ej: Noviembre — turnos limitados)" required />
+          <div class="form-row">
+            <select class="cp-field" id="promo-color">
+              <option value="mint">Color: verde menta</option>
+              <option value="coral">Color: coral</option>
+              <option value="navy">Color: navy</option>
+            </select>
+            <input class="cp-field" id="promo-orden" type="number" placeholder="Orden" value="1" />
+          </div>
+          <label class="checkbox-line"><input type="checkbox" id="promo-activo" checked /> Visible en la app</label>
+          <div class="form-row">
+            <button type="submit" class="cp-btn cp-btn--navy">Guardar</button>
+            <button type="button" class="cp-btn cp-btn--outline-navy" id="promo-cancel" style="display:none;">Cancelar edición</button>
+          </div>
+        </form>
+        <div id="promo-list" style="display:flex;flex-direction:column;gap:10px;"></div>
+      </div>
+
+      <!-- Servicios -->
+      <div class="admin-panel" id="panel-servicios">
+        <form class="admin-form" id="svc-form">
+          <div class="admin-form__title" id="svc-form-title">Nuevo servicio</div>
+          <input type="hidden" id="svc-id" />
+          <input class="cp-field" id="svc-titulo" placeholder="Título (ej: Veterinarias Cercanas)" required />
+          <input class="cp-field" id="svc-subtitulo" placeholder="Subtítulo (ej: Encuentra atención médica)" required />
+          <div class="form-row">
+            <select class="cp-field" id="svc-icono">
+              <option value="vet">Ícono: veterinaria</option>
+              <option value="shop">Ícono: tienda</option>
+              <option value="groom">Ícono: peluquería</option>
+              <option value="park">Ícono: parque</option>
+              <option value="otro">Ícono: genérico</option>
+            </select>
+            <input class="cp-field" id="svc-orden" type="number" placeholder="Orden" value="1" />
+          </div>
+          <label class="checkbox-line"><input type="checkbox" id="svc-activo" checked /> Visible en la app</label>
+          <div class="form-row">
+            <button type="submit" class="cp-btn cp-btn--navy">Guardar</button>
+            <button type="button" class="cp-btn cp-btn--outline-navy" id="svc-cancel" style="display:none;">Cancelar edición</button>
+          </div>
+        </form>
+        <div id="svc-list" style="display:flex;flex-direction:column;gap:10px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { requireAuth } from "./js/auth-guard.js";
+    import { renderTopbar, showToast } from "./js/ui.js";
+    import {
+      isAdmin, isFirebaseConfigured,
+      getAllCampaigns, addCampaign, updateCampaign, deleteCampaign,
+      getAllServices, addService, updateService, deleteService,
+    } from "./js/store.js";
+
+    (async () => {
+      const user = await requireAuth();
+      if (!user) return;
+      if (!isAdmin(user)) {
+        document.getElementById("not-admin-view").style.display = "flex";
+        await renderTopbar();
+        return;
+      }
+      document.getElementById("admin-view").style.display = "flex";
+      document.getElementById("storage-note").textContent = isFirebaseConfigured
+        ? "Los cambios se guardan en Firebase y los ven todos los usuarios."
+        : "Firebase todavía no está conectado: estos cambios sólo se guardan en este navegador (modo vista previa), para probar el panel.";
+
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("is-active"));
+          document.querySelectorAll(".admin-panel").forEach((p) => p.classList.remove("is-active"));
+          btn.classList.add("is-active");
+          document.getElementById(`panel-${btn.dataset.tab}`).classList.add("is-active");
+        });
+      });
+
+      // ---------- Promociones ----------
+      async function loadPromos() {
+        const promos = await getAllCampaigns();
+        const list = document.getElementById("promo-list");
+        list.innerHTML = promos.length ? promos.map((p) => `
+          <div class="item-row ${p.activo ? "" : "is-inactive"}">
+            <div class="item-row__swatch ${p.color}"></div>
+            <div class="item-row__body">
+              <div class="item-row__title">${p.titulo}</div>
+              <div class="item-row__subtitle">${p.subtitulo}</div>
+            </div>
+            <div class="item-row__actions">
+              <button class="icon-btn" data-edit-promo="${p.id}" title="Editar">✏️</button>
+              <button class="icon-btn" data-del-promo="${p.id}" title="Eliminar">🗑️</button>
+            </div>
+          </div>
+        `).join("") : `<p class="cp-muted">No hay promociones cargadas: Home muestra los tips de cuidado por defecto.</p>`;
+
+        list.querySelectorAll("[data-edit-promo]").forEach((btn) => btn.addEventListener("click", () => {
+          const p = promos.find((x) => x.id === btn.dataset.editPromo);
+          document.getElementById("promo-id").value = p.id;
+          document.getElementById("promo-titulo").value = p.titulo;
+          document.getElementById("promo-subtitulo").value = p.subtitulo;
+          document.getElementById("promo-color").value = p.color;
+          document.getElementById("promo-orden").value = p.orden ?? 1;
+          document.getElementById("promo-activo").checked = !!p.activo;
+          document.getElementById("promo-form-title").textContent = "Editar promoción";
+          document.getElementById("promo-cancel").style.display = "block";
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }));
+        list.querySelectorAll("[data-del-promo]").forEach((btn) => btn.addEventListener("click", async () => {
+          if (!confirm("¿Eliminar esta promoción?")) return;
+          await deleteCampaign(btn.dataset.delPromo);
+          showToast("Promoción eliminada");
+          loadPromos();
+        }));
+      }
+
+      function resetPromoForm() {
+        document.getElementById("promo-form").reset();
+        document.getElementById("promo-id").value = "";
+        document.getElementById("promo-activo").checked = true;
+        document.getElementById("promo-form-title").textContent = "Nueva promoción";
+        document.getElementById("promo-cancel").style.display = "none";
+      }
+      document.getElementById("promo-cancel").addEventListener("click", resetPromoForm);
+      document.getElementById("promo-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const id = document.getElementById("promo-id").value;
+        const payload = {
+          titulo: document.getElementById("promo-titulo").value.trim(),
+          subtitulo: document.getElementById("promo-subtitulo").value.trim(),
+          color: document.getElementById("promo-color").value,
+          orden: Number(document.getElementById("promo-orden").value) || 1,
+          activo: document.getElementById("promo-activo").checked,
+        };
+        if (id) await updateCampaign(id, payload);
+        else await addCampaign(payload);
+        showToast(id ? "Promoción actualizada" : "Promoción creada");
+        resetPromoForm();
+        loadPromos();
+      });
+
+      // ---------- Servicios ----------
+      async function loadServices() {
+        const services = await getAllServices();
+        const list = document.getElementById("svc-list");
+        list.innerHTML = services.length ? services.map((s) => `
+          <div class="item-row ${s.activo ? "" : "is-inactive"}">
+            <div class="item-row__body">
+              <div class="item-row__title">${s.titulo}</div>
+              <div class="item-row__subtitle">${s.subtitulo}</div>
+            </div>
+            <div class="item-row__actions">
+              <button class="icon-btn" data-edit-svc="${s.id}" title="Editar">✏️</button>
+              <button class="icon-btn" data-del-svc="${s.id}" title="Eliminar">🗑️</button>
+            </div>
+          </div>
+        `).join("") : `<p class="cp-muted">No hay servicios cargados.</p>`;
+
+        list.querySelectorAll("[data-edit-svc]").forEach((btn) => btn.addEventListener("click", () => {
+          const s = services.find((x) => x.id === btn.dataset.editSvc);
+          document.getElementById("svc-id").value = s.id;
+          document.getElementById("svc-titulo").value = s.titulo;
+          document.getElementById("svc-subtitulo").value = s.subtitulo;
+          document.getElementById("svc-icono").value = s.icono;
+          document.getElementById("svc-orden").value = s.orden ?? 1;
+          document.getElementById("svc-activo").checked = !!s.activo;
+          document.getElementById("svc-form-title").textContent = "Editar servicio";
+          document.getElementById("svc-cancel").style.display = "block";
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }));
+        list.querySelectorAll("[data-del-svc]").forEach((btn) => btn.addEventListener("click", async () => {
+          if (!confirm("¿Eliminar este servicio?")) return;
+          await deleteService(btn.dataset.delSvc);
+          showToast("Servicio eliminado");
+          loadServices();
+        }));
+      }
+
+      function resetSvcForm() {
+        document.getElementById("svc-form").reset();
+        document.getElementById("svc-id").value = "";
+        document.getElementById("svc-activo").checked = true;
+        document.getElementById("svc-form-title").textContent = "Nuevo servicio";
+        document.getElementById("svc-cancel").style.display = "none";
+      }
+      document.getElementById("svc-cancel").addEventListener("click", resetSvcForm);
+      document.getElementById("svc-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const id = document.getElementById("svc-id").value;
+        const payload = {
+          titulo: document.getElementById("svc-titulo").value.trim(),
+          subtitulo: document.getElementById("svc-subtitulo").value.trim(),
+          icono: document.getElementById("svc-icono").value,
+          orden: Number(document.getElementById("svc-orden").value) || 1,
+          activo: document.getElementById("svc-activo").checked,
+        };
+        if (id) await updateService(id, payload);
+        else await addService(payload);
+        showToast(id ? "Servicio actualizado" : "Servicio creado");
+        resetSvcForm();
+        loadServices();
+      });
+
+      loadPromos();
+      loadServices();
+    })();
+  </script>
+  <script type="module" src="js/pwa.js"></script>
+</body>
+</html>

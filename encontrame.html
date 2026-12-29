@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="es-UY">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>CuidaPatas — Encuéntrame</title>
+<link rel="manifest" href="manifest.json" />
+<meta name="theme-color" content="#28415F" />
+<link rel="icon" href="icons/favicon.png" />
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<link rel="stylesheet" href="css/tokens.css" />
+<link rel="stylesheet" href="css/components.css" />
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<style>
+  .ef-tabs { display: flex; gap: 8px; }
+  .ef-tab { flex: 1; padding: 10px; border-radius: var(--cp-radius-pill); border: 1.5px solid var(--cp-alternate); background: var(--cp-bg-primary); font-weight: 700; font-size: 13px; color: var(--cp-text-secondary); }
+  .ef-tab.is-active { background: var(--cp-navy); color: #fff; border-color: var(--cp-navy); }
+
+  #ef-map { height: 220px; border-radius: var(--cp-radius-card); overflow: hidden; box-shadow: var(--cp-shadow-card); }
+  .leaflet-pane, .leaflet-control { z-index: 5 !important; }
+
+  .ef-publish-banner {
+    display: flex; align-items: center; gap: 12px;
+    background: var(--cp-accent-coral-30); border-radius: var(--cp-radius-card); padding: 14px 16px;
+  }
+  .ef-publish-banner__text { flex: 1; font-size: 13px; font-weight: 600; color: var(--cp-navy); }
+  .ef-publish-banner__text span { display: block; font-size: 12px; font-weight: 400; color: var(--cp-text-secondary); margin-top: 2px; }
+
+  .ef-card { background: var(--cp-bg-primary); border-radius: var(--cp-radius-card); box-shadow: var(--cp-shadow-card); overflow: hidden; }
+  .ef-card__photo { height: 130px; display: flex; align-items: center; justify-content: center; position: relative; }
+  .ef-card__photo.navy { background: linear-gradient(160deg, var(--cp-navy), #3c5a7d); }
+  .ef-card__photo.mint { background: linear-gradient(160deg, var(--cp-mint), #5fa78a); }
+  .ef-card__photo.coral { background: linear-gradient(160deg, var(--cp-coral), #d45b3d); }
+  .ef-card__photo svg { opacity: 0.35; width: 48px; height: 48px; color: #fff; }
+  .ef-badge { position: absolute; top: 10px; left: 10px; font-size: 10px; font-weight: 800; text-transform: uppercase; padding: 4px 10px; border-radius: 999px; color: #fff; }
+  .ef-badge.perdida { background: var(--cp-coral); }
+  .ef-badge.encontrada { background: var(--cp-success); }
+  .ef-card__body { padding: 14px 16px; }
+  .ef-card__name { font-size: 16px; font-weight: 800; }
+  .ef-card__meta { font-size: 12px; color: var(--cp-text-secondary); margin: 2px 0 8px; }
+  .ef-card__desc { font-size: 13px; color: var(--cp-text-secondary); line-height: 1.4; margin-bottom: 4px; }
+  .ef-card__caract { font-size: 12px; color: var(--cp-navy); background: var(--cp-bg-secondary); padding: 8px 10px; border-radius: 10px; margin: 8px 0; }
+  .ef-card__updates { font-size: 11px; color: var(--cp-text-secondary); margin-bottom: 8px; }
+  .ef-card__actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .ef-card__actions .cp-btn { width: auto; padding: 9px 14px; font-size: 12px; }
+  .ef-report-link { background: none; border: none; color: var(--cp-text-secondary); font-size: 11px; text-decoration: underline; padding: 4px; margin-top: 4px; }
+</style>
+</head>
+<body>
+  <div class="cp-app">
+    <div id="cp-topbar"></div>
+
+    <div class="cp-content">
+      <h1 class="cp-h1" style="margin-top:0;">Encuéntrame</h1>
+
+      <a class="ef-publish-banner" href="cuenta.html">
+        <div class="ef-publish-banner__text">
+          ¿Perdiste a tu mascota?
+          <span>Publicala en un click desde "Mis mascotas"</span>
+        </div>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--cp-navy);flex-shrink:0;"><path d="m9 18 6-6-6-6"/></svg>
+      </a>
+
+      <div class="ef-tabs">
+        <button class="ef-tab is-active" data-estado="perdida">Perdidas</button>
+        <button class="ef-tab" data-estado="encontrada">Encontradas</button>
+      </div>
+
+      <div id="ef-map"></div>
+
+      <div id="ef-list" style="display:flex;flex-direction:column;gap:14px;"></div>
+      <div class="cp-empty" id="ef-empty" style="display:none;">No hay casos para mostrar por ahora.</div>
+    </div>
+
+    <div id="cp-nav"></div>
+  </div>
+
+  <!-- Modal: reportar publicación -->
+  <div class="cp-modal-overlay" id="report-modal">
+    <div class="cp-modal">
+      <div class="cp-modal__title">Reportar publicación</div>
+      <div class="cp-modal__subtitle">Contanos por qué: información falsa, contenido inapropiado, etc. Lo revisamos a la brevedad.</div>
+      <select class="cp-field" id="report-motivo" style="margin-bottom:10px;">
+        <option value="Información falsa">Información falsa</option>
+        <option value="Contenido inapropiado">Contenido inapropiado</option>
+        <option value="Spam o publicidad">Spam o publicidad</option>
+        <option value="Otro">Otro</option>
+      </select>
+      <div class="cp-modal__actions">
+        <button type="button" class="cp-btn cp-btn--outline-navy" id="report-cancel">Cancelar</button>
+        <button type="button" class="cp-btn cp-btn--navy" id="report-send">Enviar reporte</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script type="module">
+    import { requireAuth } from "./js/auth-guard.js";
+    import { renderTopbar, renderBottomNav, showToast } from "./js/ui.js";
+    import { getEncontramePosts, setPostStatus, addLocationUpdate, reportContent, getCurrentUser } from "./js/store.js";
+
+    let map, markersLayer, mapReady = false;
+    let currentEstado = "perdida";
+    let currentUser = null;
+    let currentReportPostId = null;
+    let awaitingMapClickFor = null;
+
+    function pawIcon() {
+      return `<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="6" cy="7" r="2"/><circle cx="11" cy="4.5" r="2"/><circle cx="16" cy="5.5" r="2"/><circle cx="20" cy="9.5" r="2"/><path d="M12 10c-4 0-7 3-7 6.2 0 2 1.6 3.3 3.5 3.3 1.2 0 1.8-.5 3.5-.5s2.3.5 3.5.5c1.9 0 3.5-1.3 3.5-3.3C19 13 16 10 12 10Z"/></svg>`;
+    }
+
+    function initMap() {
+      try {
+        if (typeof L === "undefined") throw new Error("Leaflet no cargó (sin conexión a internet)");
+        map = L.map("ef-map", { zoomControl: false }).setView([-34.9011, -56.1645], 11);
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          attribution: "&copy; OpenStreetMap",
+          maxZoom: 18,
+        }).addTo(map);
+        markersLayer = L.layerGroup().addTo(map);
+
+        map.on("click", async (e) => {
+          if (!awaitingMapClickFor) return;
+          const { lat, lng } = e.latlng;
+          await addLocationUpdate(awaitingMapClickFor, { lat, lng, comentario: "Posible avistamiento (comunidad)" });
+          showToast("¡Gracias! Agregamos tu avistamiento al mapa.");
+          awaitingMapClickFor = null;
+          document.body.style.cursor = "";
+          await loadPosts();
+        });
+        mapReady = true;
+      } catch (err) {
+        // El resto de la pantalla (lista de casos) sigue funcionando igual
+        // aunque el mapa no haya podido cargar (ej: sin internet).
+        document.getElementById("ef-map").outerHTML =
+          '<div class="cp-banner">No pudimos cargar el mapa (revisá tu conexión). El resto de Encuéntrame funciona igual.</div>';
+        mapReady = false;
+      }
+    }
+
+    async function loadPosts() {
+      const posts = await getEncontramePosts({ estado: currentEstado });
+      const empty = document.getElementById("ef-empty");
+      empty.style.display = posts.length ? "none" : "block";
+
+      if (mapReady) {
+        markersLayer.clearLayers();
+        posts.forEach((post) => {
+          const marker = L.circleMarker([post.lat, post.lng], {
+            radius: 9,
+            color: "#fff",
+            weight: 2,
+            fillColor: post.estado === "perdida" ? "#EF7657" : "#249689",
+            fillOpacity: 0.95,
+          }).addTo(markersLayer);
+          marker.bindPopup(`<strong>${post.nombreMascota}</strong><br>${post.zona || ""}`);
+          (post.historialUbicaciones || []).forEach((h) => {
+            L.circleMarker([h.lat, h.lng], { radius: 6, color: "#fff", weight: 2, fillColor: "#F9CF58", fillOpacity: 0.9 })
+              .bindPopup(`Posible avistamiento de ${post.nombreMascota}`)
+              .addTo(markersLayer);
+          });
+        });
+        if (posts.length) {
+          const bounds = L.latLngBounds(posts.map((p) => [p.lat, p.lng]));
+          map.fitBounds(bounds.pad(0.3));
+        }
+      }
+
+      const list = document.getElementById("ef-list");
+      list.innerHTML = posts.map((post) => {
+        const isOwner = currentUser && post.duenoUid === currentUser.uid;
+        const updates = (post.historialUbicaciones || []).length;
+        return `
+          <div class="ef-card" data-post="${post.id}">
+            <div class="ef-card__photo ${post.color || "coral"}">
+              ${pawIcon()}
+              <span class="ef-badge ${post.estado}">${post.estado}</span>
+            </div>
+            <div class="ef-card__body">
+              <div class="ef-card__name">${post.nombreMascota}</div>
+              <div class="ef-card__meta">${post.especie || ""}${post.zona ? " · " + post.zona : ""}</div>
+              ${post.descripcion ? `<div class="ef-card__desc">${post.descripcion}</div>` : ""}
+              ${post.caracteristicas ? `<div class="ef-card__caract">📌 ${post.caracteristicas}</div>` : ""}
+              ${updates ? `<div class="ef-card__updates">👥 ${updates} actualización(es) de la comunidad</div>` : ""}
+              <div class="ef-card__actions">
+                ${post.estado === "perdida" ? `<button class="cp-btn cp-btn--mint" data-sighting="${post.id}">Creo que la vi</button>` : ""}
+                ${isOwner && post.estado === "perdida" ? `<button class="cp-btn cp-btn--outline-navy" data-found="${post.id}">Marcar encontrada</button>` : ""}
+              </div>
+              <button class="ef-report-link" data-report="${post.id}">🚩 Reportar esta publicación</button>
+            </div>
+          </div>`;
+      }).join("");
+
+      list.querySelectorAll("[data-sighting]").forEach((btn) => btn.addEventListener("click", () => {
+        if (!mapReady) { showToast("El mapa no está disponible ahora mismo"); return; }
+        awaitingMapClickFor = btn.dataset.sighting;
+        document.body.style.cursor = "crosshair";
+        document.getElementById("ef-map").scrollIntoView({ behavior: "smooth", block: "center" });
+        showToast("Tocá el mapa en el lugar donde creés haberla visto");
+      }));
+      list.querySelectorAll("[data-found]").forEach((btn) => btn.addEventListener("click", async () => {
+        if (!confirm("¿Marcar esta mascota como encontrada?")) return;
+        await setPostStatus(btn.dataset.found, "encontrada");
+        showToast("¡Encontrada! Gracias por avisar.");
+        loadPosts();
+      }));
+      list.querySelectorAll("[data-report]").forEach((btn) => btn.addEventListener("click", () => {
+        currentReportPostId = btn.dataset.report;
+        document.getElementById("report-modal").classList.add("is-open");
+      }));
+    }
+
+    document.querySelectorAll(".ef-tab").forEach((tab) => {
+      tab.addEventListener("click", () => {
+        document.querySelectorAll(".ef-tab").forEach((t) => t.classList.remove("is-active"));
+        tab.classList.add("is-active");
+        currentEstado = tab.dataset.estado;
+        loadPosts();
+      });
+    });
+
+    document.getElementById("report-cancel").addEventListener("click", () => document.getElementById("report-modal").classList.remove("is-open"));
+    document.getElementById("report-send").addEventListener("click", async () => {
+      const motivo = document.getElementById("report-motivo").value;
+      await reportContent(currentReportPostId, motivo);
+      document.getElementById("report-modal").classList.remove("is-open");
+      showToast("Gracias, revisamos tu reporte a la brevedad.");
+    });
+
+    (async () => {
+      const user = await requireAuth();
+      if (!user) return;
+      currentUser = await getCurrentUser();
+      await renderTopbar();
+      await renderBottomNav("encontrame");
+      initMap();
+      await loadPosts();
+    })();
+  </script>
+  <script type="module" src="js/pwa.js"></script>
+</body>
+</html>

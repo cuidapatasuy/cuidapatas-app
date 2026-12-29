@@ -1,0 +1,72 @@
+// =========================================================
+// CuidaPatas — Reglas de seguridad de Firestore
+// =========================================================
+// Pegar esto en: Firebase Console → Firestore Database → pestaña "Reglas"
+// → reemplazar todo el contenido → Publicar.
+//
+// Sin estas reglas, Firestore en "modo producción" rechaza TODAS las
+// lecturas y escrituras por defecto, así que la app no va a poder guardar
+// ni leer nada hasta que esto esté publicado.
+//
+// Nota: son reglas razonables para el MVP, pensadas para avanzar rápido.
+// Antes de tener muchos usuarios reales conviene que alguien con
+// experiencia en seguridad de Firebase las revise (en particular el
+// permiso de edición de "publicaciones_perdidas", ver comentario abajo).
+// =========================================================
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    function isAdmin() {
+      return isSignedIn() && request.auth.token.email == "silvinabetarte_@outlook.com";
+    }
+
+    // Perfil de usuario (datos como "pausado"). Solo el dueño puede leer/escribir el suyo.
+    match /usuarios/{uid} {
+      allow read, write: if isSignedIn() && request.auth.uid == uid;
+    }
+
+    // Mascotas del perfil de cada usuario.
+    match /mascotas/{id} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && request.resource.data.duenoUid == request.auth.uid;
+      allow update, delete: if isSignedIn() && resource.data.duenoUid == request.auth.uid;
+    }
+
+    // Publicaciones de mascotas perdidas en Encuéntrame.
+    // La actualización la puede hacer el dueño (ej: marcar "encontrada") o
+    // cualquier otro usuario logueado (para sumar un avistamiento al
+    // historial de ubicaciones) — a futuro conviene mover esto a una Cloud
+    // Function que valide que sólo se está agregando una ubicación y no
+    // cambiando el resto de la publicación.
+    match /publicaciones_perdidas/{id} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && request.resource.data.duenoUid == request.auth.uid;
+      allow update: if isSignedIn();
+      allow delete: if isSignedIn() && resource.data.duenoUid == request.auth.uid;
+    }
+
+    // Reportes de contenido: cualquier usuario logueado puede crear uno;
+    // sólo se revisan manualmente desde la consola de Firebase (la app no
+    // los lee ni los lista).
+    match /reportes/{id} {
+      allow create: if isSignedIn();
+      allow read, update, delete: if false;
+    }
+
+    // Promociones y servicios del Home: los ve cualquier usuario logueado,
+    // pero sólo la fundadora los puede crear/editar/borrar desde admin.html.
+    match /campaigns/{id} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+    match /servicios/{id} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+  }
+}

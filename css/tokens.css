@@ -1,0 +1,84 @@
+/* =========================================================
+   CuidaPatas — Design tokens
+   Fuente: claude/cuidapatas-sistema-color.md (paleta confirmada)
+   ========================================================= */
+:root {
+  /* Brand */
+  --cp-navy: #28415F;
+  --cp-mint: #81C1A7;
+  --cp-coral: #EF7657;
+  --cp-alternate: #E3E8EE;
+
+  /* Utility (light mode — único modo del MVP) */
+  --cp-text-primary: #1F2A37;
+  --cp-text-secondary: #6B7684;
+  --cp-bg-primary: #FFFFFF;
+  --cp-bg-secondary: #F5F7FA;
+
+  /* Accent (translúcidos) */
+  --cp-accent-navy-30: rgba(40, 65, 95, 0.30);
+  --cp-accent-mint-30: rgba(129, 193, 167, 0.30);
+  --cp-accent-coral-30: rgba(239, 118, 87, 0.30);
+  --cp-accent-white-80: rgba(255, 255, 255, 0.80);
+
+  /* Tints usados en mockups */
+  --cp-mint-tint: #DAEFE8;
+  --cp-coral-tint: #FAC7B8;
+
+  /* Semantic */
+  --cp-success: #249689;
+  --cp-error: #FF5963;
+  --cp-warning: #F9CF58;
+  --cp-info: #4B9FEA;
+
+  /* Radii / spacing reutilizados en toda la app */
+  --cp-radius-pill: 999px;
+  --cp-radius-card: 20px;
+  --cp-radius-input: 16px;
+  --cp-shadow-card: 0 2px 10px rgba(31, 42, 55, 0.08);
+  --cp-shadow-popup: 0 -6px 24px rgba(31, 42, 55, 0.18);
+
+  --cp-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+
+  /* Layout */
+  --cp-max-width: 480px;      /* ancho mobile "de referencia" */
+  --cp-header-h: 64px;
+  --cp-nav-h: 68px;
+}
+
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  font-family: var(--cp-font);
+  color: var(--cp-text-primary);
+  background: var(--cp-bg-secondary);
+  -webkit-font-smoothing: antialiased;
+}
+a { text-decoration: none; color: inherit; }
+button { font-family: inherit; cursor: pointer; }
+img { max-width: 100%; display: block; }
+
+/* ---- Responsive shell ----
+   Mobile: una columna, ancho de referencia 480px, centrada.
+   Desktop/tablet (>900px): se agranda el contenido y se agrega
+   un layout tipo "app con marco" para que no quede una tira
+   angosta perdida en medio de una pantalla de PC. */
+.cp-app {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--cp-bg-primary);
+}
+
+@media (min-width: 900px) {
+  body {
+    background: var(--cp-bg-secondary);
+  }
+  .cp-app {
+    max-width: 900px;
+    margin: 0 auto;
+    min-height: 100vh;
+    box-shadow: var(--cp-shadow-card);
+  }
+}

@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="es-UY">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>CuidaPatas — Adoptame</title>
+<link rel="manifest" href="manifest.json" />
+<meta name="theme-color" content="#28415F" />
+<link rel="icon" href="icons/favicon.png" />
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<link rel="stylesheet" href="css/tokens.css" />
+<link rel="stylesheet" href="css/components.css" />
+<style>
+  .filters-row { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; }
+  .filters-row::-webkit-scrollbar { display: none; }
+  .filter-wrap { position: relative; flex-shrink: 0; }
+  .filter-dropdown {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 0;
+    background: var(--cp-bg-primary);
+    border-radius: 16px;
+    box-shadow: var(--cp-shadow-card);
+    padding: 12px;
+    min-width: 220px;
+    z-index: 15;
+    display: none;
+  }
+  .filter-dropdown.is-open { display: block; }
+  .filter-dropdown__label { font-size: 12px; color: var(--cp-text-secondary); margin-bottom: 8px; }
+  .filter-options { display: flex; flex-wrap: wrap; gap: 8px; }
+
+  .pets-list { display: flex; flex-direction: column; gap: 16px; }
+  .pets-list.is-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  .pet-photo {
+    position: relative;
+    height: 220px;
+    border-radius: var(--cp-radius-card) var(--cp-radius-card) 0 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+  .pets-list.is-grid .pet-photo { height: 120px; }
+  .pet-photo.navy { background: linear-gradient(160deg, var(--cp-navy), #3c5a7d); }
+  .pet-photo.mint { background: linear-gradient(160deg, var(--cp-mint), #5fa78a); }
+  .pet-photo.coral { background: linear-gradient(160deg, var(--cp-coral), #d45b3d); }
+  .pet-photo svg { opacity: 0.35; width: 64px; height: 64px; }
+  .pet-photo__tag {
+    position: absolute;
+    bottom: 8px;
+    left: 8px;
+    background: rgba(0,0,0,0.35);
+    color: #fff;
+    font-size: 10px;
+    padding: 3px 8px;
+    border-radius: 999px;
+  }
+  .fav-btn {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.9);
+    border: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--cp-alternate);
+  }
+  .fav-btn.is-fav { color: var(--cp-coral); }
+  .pet-body { padding: 14px 16px; }
+  .pet-name { font-size: 17px; font-weight: 800; }
+  .pet-meta { font-size: 13px; color: var(--cp-text-secondary); margin: 2px 0 12px; }
+  .pet-desc { font-size: 13px; color: var(--cp-text-secondary); margin: 10px 0 0; display: none; line-height: 1.5; }
+  .pet-desc.is-open { display: block; }
+  .pet-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+</style>
+</head>
+<body>
+  <div class="cp-app">
+    <div id="cp-topbar"></div>
+
+    <div class="cp-search">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input type="text" placeholder="Encontrá tu nuevo mejor amigo" disabled />
+    </div>
+
+    <div class="cp-content">
+      <h1 class="cp-h1" style="margin-top:0;">Tu Próximo Mejor Amigo</h1>
+
+      <div class="filters-row">
+        <div class="filter-wrap">
+          <button class="cp-pill" data-filter="tamano">Tamaño</button>
+          <div class="filter-dropdown" data-dropdown="tamano">
+            <div class="filter-dropdown__label">Selecciona el tamaño</div>
+            <div class="filter-options" data-options="tamano"></div>
+          </div>
+        </div>
+        <div class="filter-wrap">
+          <button class="cp-pill" data-filter="sexo">Sexo de mascota</button>
+          <div class="filter-dropdown" data-dropdown="sexo">
+            <div class="filter-dropdown__label">Selecciona el sexo</div>
+            <div class="filter-options" data-options="sexo"></div>
+          </div>
+        </div>
+        <div class="filter-wrap">
+          <button class="cp-pill" data-filter="ubicacion">Ubicación</button>
+          <div class="filter-dropdown" data-dropdown="ubicacion">
+            <div class="filter-dropdown__label">Selecciona la ubicación</div>
+            <div class="filter-options" data-options="ubicacion"></div>
+          </div>
+        </div>
+        <button class="cp-pill cp-pill--icon" id="grid-toggle" title="Cambiar vista">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+        </button>
+      </div>
+
+      <div class="pets-list" id="pets-list"></div>
+      <div class="cp-empty" id="empty-state" style="display:none;">No encontramos mascotas con esos filtros. Probá con otros.</div>
+    </div>
+
+    <div id="cp-nav"></div>
+  </div>
+
+  <!-- Modal: Contactar Refugio -->
+  <div class="cp-modal-overlay" id="contact-modal">
+    <div class="cp-modal">
+      <div class="cp-modal__title" id="contact-title">Contactar Refugio</div>
+      <div class="cp-modal__subtitle" id="contact-subtitle">Tu mensaje se enviará junto con los datos de la mascota.</div>
+      <textarea class="cp-textarea" id="contact-message" placeholder="Contanos por qué te gustaría adoptarla, tu experiencia con mascotas, etc."></textarea>
+      <div class="cp-modal__actions">
+        <button class="cp-btn cp-btn--outline-navy" id="contact-cancel">Cancelar</button>
+        <button class="cp-btn cp-btn--navy" id="contact-send">Enviar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Popup: Colaborar con refugio (desliza desde arriba) -->
+  <div class="cp-popup-overlay" id="collab-popup">
+    <div class="cp-app-bounds">
+      <div class="cp-popup">
+        <div class="cp-popup__handle"></div>
+        <div class="cp-popup__title">Colaborar con refugio</div>
+        <div class="cp-popup__subtitle" id="collab-subtitle">Tu aporte ayuda directamente al refugio que cuida de esta mascota.</div>
+
+        <div class="cp-copy-row">
+          <div><div class="cp-copy-row__label">Banco</div><div class="cp-copy-row__value">Banco República (BROU)</div></div>
+          <button class="cp-copy-btn" data-copy="Banco República (BROU)">Copiar</button>
+        </div>
+        <div class="cp-copy-row">
+          <div><div class="cp-copy-row__label">Cuenta</div><div class="cp-copy-row__value">001234567-00001</div></div>
+          <button class="cp-copy-btn" data-copy="001234567-00001">Copiar</button>
+        </div>
+        <div class="cp-copy-row">
+          <div><div class="cp-copy-row__label">Referencia sugerida</div><div class="cp-copy-row__value" id="collab-ref">—</div></div>
+          <button class="cp-copy-btn" id="collab-ref-copy">Copiar</button>
+        </div>
+
+        <button class="cp-btn cp-btn--outline-navy" id="collab-close" style="margin-top:6px;">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { requireAuth } from "./js/auth-guard.js";
+    import { renderTopbar, renderBottomNav, showToast, openPopup, closePopup, copyToClipboard } from "./js/ui.js";
+    import { getPets, getFavorites, toggleFavorite } from "./js/store.js";
+
+    const FILTER_OPTIONS = {
+      tamano: ["Todos", "Pequeño", "Mediano", "Grande"],
+      sexo: ["Todos", "Macho", "Hembra"],
+      ubicacion: ["Todos", "Montevideo", "Canelones"],
+    };
+    const activeFilters = { tamano: "Todos", sexo: "Todos", ubicacion: "Todos" };
+    let isGrid = false;
+    let favorites = [];
+    let currentContactPet = null;
+    let currentCollabPet = null;
+
+    function petPawIcon() {
+      return `<svg viewBox="0 0 24 24" fill="currentColor" style="color:#fff"><circle cx="6" cy="7" r="2"/><circle cx="11" cy="4.5" r="2"/><circle cx="16" cy="5.5" r="2"/><circle cx="20" cy="9.5" r="2"/><path d="M12 10c-4 0-7 3-7 6.2 0 2 1.6 3.3 3.5 3.3 1.2 0 1.8-.5 3.5-.5s2.3.5 3.5.5c1.9 0 3.5-1.3 3.5-3.3C19 13 16 10 12 10Z"/></svg>`;
+    }
+
+    function renderFilterOptions() {
+      Object.keys(FILTER_OPTIONS).forEach((key) => {
+        const container = document.querySelector(`[data-options="${key}"]`);
+        container.innerHTML = FILTER_OPTIONS[key].map((opt) => `
+          <button type="button" class="cp-pill ${activeFilters[key] === opt ? "is-active" : ""}" data-value="${opt}" data-key="${key}">${opt}</button>
+        `).join("");
+      });
+      document.querySelectorAll(".filter-options .cp-pill").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          activeFilters[btn.dataset.key] = btn.dataset.value;
+          document.querySelector(`[data-filter="${btn.dataset.key}"]`).textContent =
+            btn.dataset.value === "Todos" ? labelFor(btn.dataset.key) : btn.dataset.value;
+          document.querySelectorAll(`[data-dropdown]`).forEach((d) => d.classList.remove("is-open"));
+          await loadPets();
+        });
+      });
+    }
+    function labelFor(key) {
+      return { tamano: "Tamaño", sexo: "Sexo de mascota", ubicacion: "Ubicación" }[key];
+    }
+
+    document.querySelectorAll("[data-filter]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const key = btn.dataset.filter;
+        const dd = document.querySelector(`[data-dropdown="${key}"]`);
+        const wasOpen = dd.classList.contains("is-open");
+        document.querySelectorAll(`[data-dropdown]`).forEach((d) => d.classList.remove("is-open"));
+        if (!wasOpen) dd.classList.add("is-open");
+      });
+    });
+    document.addEventListener("click", () => {
+      document.querySelectorAll(`[data-dropdown]`).forEach((d) => d.classList.remove("is-open"));
+    });
+
+    document.getElementById("grid-toggle").addEventListener("click", () => {
+      isGrid = !isGrid;
+      document.getElementById("pets-list").classList.toggle("is-grid", isGrid);
+    });
+
+    async function loadPets() {
+      const pets = await getPets(activeFilters);
+      favorites = await getFavorites();
+      const list = document.getElementById("pets-list");
+      const empty = document.getElementById("empty-state");
+      empty.style.display = pets.length ? "none" : "block";
+      list.innerHTML = pets.map((p) => `
+        <div class="cp-card" data-pet="${p.id}">
+          <div class="pet-photo ${p.color}">
+            ${petPawIcon()}
+            <span class="pet-photo__tag">Foto de ejemplo</span>
+            <button class="fav-btn ${favorites.includes(p.id) ? "is-fav" : ""}" data-fav="${p.id}" aria-label="Favorito">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12.1 20.3 4.6 13c-2-2-2-5.2 0-7.1 2-2 5.2-2 7.1.2 2-2.2 5.2-2.2 7.1-.2 2 2 2 5.1 0 7.1l-7.1 7.3Z"/></svg>
+            </button>
+          </div>
+          <div class="pet-body">
+            <div class="pet-name">${p.nombre}</div>
+            <div class="pet-meta">${p.edad}, ${p.sexo.toLowerCase()} · ${p.tamano} · ${p.ubicacion}</div>
+            <div class="pet-desc" data-desc="${p.id}">${p.descripcion}<br><br><strong>Refugio:</strong> ${p.refugio}</div>
+            <div class="pet-actions">
+              <button class="cp-btn cp-btn--navy" data-contact="${p.id}">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+                Contactar Refugio
+              </button>
+              <button class="cp-btn cp-btn--outline-navy" data-caract="${p.id}">Características</button>
+              <button class="cp-btn cp-btn--coral" data-collab="${p.id}">Colaborar con refugio</button>
+            </div>
+          </div>
+        </div>
+      `).join("");
+
+      list.querySelectorAll("[data-fav]").forEach((btn) => {
+        btn.addEventListener("click", async (e) => {
+          e.stopPropagation();
+          favorites = await toggleFavorite(btn.dataset.fav);
+          btn.classList.toggle("is-fav", favorites.includes(btn.dataset.fav));
+        });
+      });
+      list.querySelectorAll("[data-caract]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelector(`[data-desc="${btn.dataset.caract}"]`).classList.toggle("is-open");
+        });
+      });
+      list.querySelectorAll("[data-contact]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          currentContactPet = pets.find((p) => p.id === btn.dataset.contact);
+          document.getElementById("contact-title").textContent = `Contactar sobre ${currentContactPet.nombre}`;
+          document.getElementById("contact-message").value = "";
+          document.getElementById("contact-modal").classList.add("is-open");
+        });
+      });
+      list.querySelectorAll("[data-collab]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          currentCollabPet = pets.find((p) => p.id === btn.dataset.collab);
+          document.getElementById("collab-subtitle").textContent =
+            `Tu aporte ayuda directamente a ${currentCollabPet.refugio}, que cuida a ${currentCollabPet.nombre}.`;
+          document.getElementById("collab-ref").textContent = currentCollabPet.nombre;
+          openPopup("collab-popup");
+        });
+      });
+    }
+
+    document.getElementById("contact-cancel").addEventListener("click", () => {
+      document.getElementById("contact-modal").classList.remove("is-open");
+    });
+    document.getElementById("contact-send").addEventListener("click", () => {
+      const msg = document.getElementById("contact-message").value.trim();
+      const p = currentContactPet;
+      const subject = encodeURIComponent(`Consulta por adopción: ${p.nombre} (#${p.id})`);
+      const body = encodeURIComponent(
+        `Hola ${p.refugio},\n\nQuisiera consultar por la adopción de:\n` +
+        `Nombre: ${p.nombre}\nIdentificador: ${p.id}\n\n` +
+        `Mensaje del interesado:\n${msg || "(sin mensaje)"}\n\n— Enviado desde CuidaPatas`
+      );
+      window.location.href = `mailto:${p.refugioEmail}?subject=${subject}&body=${body}`;
+      document.getElementById("contact-modal").classList.remove("is-open");
+    });
+
+    document.getElementById("collab-close").addEventListener("click", () => closePopup("collab-popup"));
+    document.getElementById("collab-popup").addEventListener("click", (e) => {
+      if (e.target.id === "collab-popup") closePopup("collab-popup");
+    });
+    document.querySelectorAll("#collab-popup [data-copy]").forEach((btn) => {
+      btn.addEventListener("click", () => copyToClipboard(btn.dataset.copy, btn));
+    });
+    document.getElementById("collab-ref-copy").addEventListener("click", (e) => {
+      copyToClipboard(document.getElementById("collab-ref").textContent, e.currentTarget);
+    });
+
+    (async () => {
+      const user = await requireAuth();
+      if (!user) return;
+      await renderTopbar();
+      await renderBottomNav("adoptame");
+      renderFilterOptions();
+      await loadPets();
+    })();
+  </script>
+  <script type="module" src="js/pwa.js"></script>
+</body>
+</html>

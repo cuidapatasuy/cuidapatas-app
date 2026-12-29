@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="es-UY">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>CuidaPatas — Cuenta</title>
+<link rel="manifest" href="manifest.json" />
+<meta name="theme-color" content="#28415F" />
+<link rel="icon" href="icons/favicon.png" />
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<link rel="stylesheet" href="css/tokens.css" />
+<link rel="stylesheet" href="css/components.css" />
+<style>
+  .profile-hero { background: var(--cp-navy); color: #fff; padding: 28px 20px 22px; text-align: center; }
+  .profile-avatar {
+    width: 84px; height: 84px; border-radius: 50%; background: var(--cp-mint-tint);
+    display: flex; align-items: center; justify-content: center; margin: 0 auto 12px; color: var(--cp-navy);
+  }
+  .profile-name { font-size: 18px; font-weight: 800; }
+  .profile-sub { font-size: 13px; color: rgba(255,255,255,0.75); margin-top: 2px; }
+  .profile-edit-btn {
+    margin-top: 14px; background: rgba(255,255,255,0.15); color: #fff; border: none;
+    padding: 9px 18px; border-radius: 999px; font-size: 13px; font-weight: 600;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .section-card { background: var(--cp-bg-primary); border-radius: var(--cp-radius-card); box-shadow: var(--cp-shadow-card); }
+  .section-card-title { font-size: 15px; font-weight: 800; padding: 16px 16px 4px; }
+  .pets-empty { text-align: center; padding: 20px; }
+  .pets-empty__icon {
+    width: 56px; height: 56px; border-radius: 50%; background: var(--cp-mint-tint); color: var(--cp-navy);
+    display: flex; align-items: center; justify-content: center; margin: 0 auto 10px;
+  }
+  .account-row {
+    display: flex; align-items: center; gap: 14px; padding: 14px 16px;
+    border: none; border-top: 1px solid var(--cp-bg-secondary);
+    width: 100%; background: none; text-align: left; font: inherit; color: inherit;
+  }
+  .account-row:first-of-type { border-top: none; }
+  .account-row__icon { width: 20px; text-align: center; }
+  .account-row__label { flex: 1; font-size: 14px; font-weight: 600; }
+  .account-row.danger .account-row__label { color: var(--cp-error); }
+  .account-row.danger .account-row__icon { color: var(--cp-error); }
+
+  .pet-mini { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-top: 1px solid var(--cp-bg-secondary); }
+  .pet-mini:first-of-type { border-top: none; }
+  .pet-mini__photo {
+    width: 46px; height: 46px; border-radius: 14px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center; color: #fff;
+  }
+  .pet-mini__photo.navy { background: var(--cp-navy); }
+  .pet-mini__photo.mint { background: var(--cp-mint); }
+  .pet-mini__photo.coral { background: var(--cp-coral); }
+  .pet-mini__body { flex: 1; min-width: 0; }
+  .pet-mini__name { font-weight: 700; font-size: 14px; }
+  .pet-mini__meta { font-size: 12px; color: var(--cp-text-secondary); }
+  .pet-badge { font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.3px; }
+  .pet-badge.en_casa { background: var(--cp-alternate); color: var(--cp-text-secondary); }
+  .pet-badge.perdida { background: var(--cp-accent-coral-30); color: var(--cp-coral); }
+  .pet-badge.encontrada { background: var(--cp-accent-mint-30); color: #3f8a6c; }
+  .pet-mini__actions { display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
+  .pet-mini__actions .cp-btn { width: auto; padding: 7px 12px; font-size: 11px; }
+  .pet-mini__icons { display: flex; gap: 4px; }
+  .pet-mini__icons button { background: none; border: none; color: var(--cp-text-secondary); font-size: 13px; }
+</style>
+</head>
+<body>
+  <div class="cp-app">
+    <div id="cp-topbar"></div>
+
+    <div class="profile-hero">
+      <div class="profile-avatar">
+        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 4-6 8-6s8 2 8 6"/></svg>
+      </div>
+      <div class="profile-name" id="profile-email">—</div>
+      <div class="profile-sub">Miembro de CuidaPatas</div>
+      <button class="profile-edit-btn" id="edit-profile-btn">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+        Editar perfil
+      </button>
+    </div>
+
+    <div class="cp-banner" id="paused-banner" style="display:none;margin:12px 16px 0;">
+      Tu cuenta está pausada: tu perfil y publicaciones quedan ocultos para otros usuarios hasta que la reactives.
+    </div>
+
+    <div class="cp-content">
+      <div>
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <div class="cp-h1" style="margin:0;">Mis mascotas</div>
+          <button class="cp-btn cp-btn--navy cp-btn--sm" style="width:auto;" id="add-pet-btn">+ Agregar</button>
+        </div>
+      </div>
+
+      <div class="section-card" id="pets-section">
+        <div class="pets-empty" id="pets-empty">
+          <div class="pets-empty__icon">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><circle cx="6" cy="7" r="2"/><circle cx="11" cy="4.5" r="2"/><circle cx="16" cy="5.5" r="2"/><circle cx="20" cy="9.5" r="2"/><path d="M12 10c-4 0-7 3-7 6.2 0 2 1.6 3.3 3.5 3.3 1.2 0 1.8-.5 3.5-.5s2.3.5 3.5.5c1.9 0 3.5-1.3 3.5-3.3C19 13 16 10 12 10Z"/></svg>
+          </div>
+          <div style="font-weight:700;">Agregá tu primera mascota</div>
+          <div class="cp-muted">Cargá sus datos y publicala en Encuéntrame</div>
+        </div>
+        <div id="pets-list"></div>
+      </div>
+
+      <div class="section-card">
+        <div class="section-card-title">Cuenta</div>
+        <button class="account-row" id="row-notif">
+          <span class="account-row__icon">🔔</span><span class="account-row__label">Notificaciones</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>
+        </button>
+        <a class="account-row" href="privacy.html">
+          <span class="account-row__icon">🔒</span><span class="account-row__label">Privacidad</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>
+        </a>
+        <button class="account-row" id="row-support">
+          <span class="account-row__icon">❓</span><span class="account-row__label">Ayuda y soporte</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>
+        </button>
+        <a class="account-row" href="terms.html">
+          <span class="account-row__icon">📄</span><span class="account-row__label">Términos y condiciones</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>
+        </a>
+        <button class="account-row" id="row-pause">
+          <span class="account-row__icon">⏸️</span><span class="account-row__label" id="row-pause-label">Pausar cuenta</span>
+        </button>
+        <button class="account-row" id="row-logout">
+          <span class="account-row__icon">↩️</span><span class="account-row__label">Cerrar sesión</span>
+        </button>
+        <button class="account-row danger" id="row-delete">
+          <span class="account-row__icon">🗑️</span><span class="account-row__label">Eliminar cuenta</span>
+        </button>
+      </div>
+    </div>
+
+    <div id="cp-nav"></div>
+  </div>
+
+  <!-- Modal: agregar/editar mascota -->
+  <div class="cp-modal-overlay" id="pet-modal">
+    <div class="cp-modal">
+      <div class="cp-modal__title" id="pet-modal-title">Agregar mascota</div>
+      <form id="pet-form">
+        <input type="hidden" id="pet-id" />
+        <input class="cp-field" id="pet-nombre" placeholder="Nombre" required style="margin-bottom:10px;" />
+        <select class="cp-field" id="pet-especie" style="margin-bottom:10px;">
+          <option value="Perro">Perro</option>
+          <option value="Gato">Gato</option>
+          <option value="Otro">Otro</option>
+        </select>
+        <input class="cp-field" id="pet-edad" placeholder="Edad (ej: 2 años)" style="margin-bottom:10px;" />
+        <input class="cp-field" id="pet-raza" placeholder="Raza (opcional)" style="margin-bottom:10px;" />
+        <textarea class="cp-textarea" id="pet-caracteristicas" placeholder="Características, medicación, señas particulares..."></textarea>
+        <div class="cp-modal__actions">
+          <button type="button" class="cp-btn cp-btn--outline-navy" id="pet-cancel">Cancelar</button>
+          <button type="submit" class="cp-btn cp-btn--navy">Guardar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: publicar como perdida -->
+  <div class="cp-modal-overlay" id="publish-modal">
+    <div class="cp-modal">
+      <div class="cp-modal__title">Publicar en Encuéntrame</div>
+      <div class="cp-modal__subtitle" id="publish-subtitle">Se va a crear una publicación de mascota perdida, visible para toda la comunidad.</div>
+      <input class="cp-field" id="publish-zona" placeholder="Zona donde se perdió (ej: Pocitos, Montevideo)" required style="margin-bottom:10px;" />
+      <textarea class="cp-textarea" id="publish-descripcion" placeholder="Contanos cuándo y cómo se perdió, qué estaba haciendo, etc."></textarea>
+      <div class="cp-modal__actions">
+        <button type="button" class="cp-btn cp-btn--outline-navy" id="publish-cancel">Cancelar</button>
+        <button type="button" class="cp-btn cp-btn--coral" id="publish-confirm">Publicar como perdida</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { requireAuth } from "./js/auth-guard.js";
+    import { renderTopbar, renderBottomNav, showToast } from "./js/ui.js";
+    import {
+      logout, deleteAccount, isAccountPaused, setAccountPaused,
+      getMisMascotas, addMascota, updateMascota, deleteMascota,
+      publishLostPet, setPostStatus,
+    } from "./js/store.js";
+
+    const PET_COLORS = ["coral", "mint", "navy"];
+
+    let paused = false;
+
+    function refreshPauseUi() {
+      document.getElementById("paused-banner").style.display = paused ? "block" : "none";
+      document.getElementById("row-pause-label").textContent = paused ? "Reactivar cuenta" : "Pausar cuenta";
+    }
+
+    function petIcon() {
+      return `<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><circle cx="6" cy="7" r="2"/><circle cx="11" cy="4.5" r="2"/><circle cx="16" cy="5.5" r="2"/><circle cx="20" cy="9.5" r="2"/><path d="M12 10c-4 0-7 3-7 6.2 0 2 1.6 3.3 3.5 3.3 1.2 0 1.8-.5 3.5-.5s2.3.5 3.5.5c1.9 0 3.5-1.3 3.5-3.3C19 13 16 10 12 10Z"/></svg>`;
+    }
+    const ESTADO_LABEL = { en_casa: "En casa", perdida: "Perdida", encontrada: "Encontrada" };
+    let currentPublishPetId = null;
+
+    async function loadPets() {
+      const pets = await getMisMascotas();
+      document.getElementById("pets-empty").style.display = pets.length ? "none" : "block";
+      const list = document.getElementById("pets-list");
+      list.innerHTML = pets.map((p, i) => {
+        const estado = p.estado || "en_casa";
+        const color = p.color || PET_COLORS[i % PET_COLORS.length];
+        let actionBtn = "";
+        if (estado === "en_casa") {
+          actionBtn = `<button class="cp-btn cp-btn--coral" data-publish="${p.id}">Publicar perdida</button>`;
+        } else if (estado === "perdida") {
+          actionBtn = `<button class="cp-btn cp-btn--outline-navy" data-found="${p.id}">Marcar encontrada</button>`;
+        } else {
+          actionBtn = `<button class="cp-btn cp-btn--outline-navy" data-publish="${p.id}">Publicar de nuevo</button>`;
+        }
+        return `
+          <div class="pet-mini">
+            <div class="pet-mini__photo ${color}">${petIcon()}</div>
+            <div class="pet-mini__body">
+              <div class="pet-mini__name">${p.nombre} <span class="pet-badge ${estado}">${ESTADO_LABEL[estado]}</span></div>
+              <div class="pet-mini__meta">${p.especie}${p.edad ? " · " + p.edad : ""}${p.raza ? " · " + p.raza : ""}</div>
+            </div>
+            <div class="pet-mini__actions">
+              ${actionBtn}
+              <div class="pet-mini__icons">
+                <button data-edit-pet="${p.id}" title="Editar">✏️</button>
+                <button data-del-pet="${p.id}" title="Eliminar">🗑️</button>
+              </div>
+            </div>
+          </div>`;
+      }).join("");
+
+      list.querySelectorAll("[data-edit-pet]").forEach((btn) => btn.addEventListener("click", () => {
+        const p = pets.find((x) => x.id === btn.dataset.editPet);
+        openPetModal(p);
+      }));
+      list.querySelectorAll("[data-del-pet]").forEach((btn) => btn.addEventListener("click", async () => {
+        if (!confirm("¿Eliminar esta mascota de tu perfil?")) return;
+        await deleteMascota(btn.dataset.delPet);
+        showToast("Mascota eliminada");
+        loadPets();
+      }));
+      list.querySelectorAll("[data-publish]").forEach((btn) => btn.addEventListener("click", () => {
+        const p = pets.find((x) => x.id === btn.dataset.publish);
+        currentPublishPetId = p.id;
+        document.getElementById("publish-subtitle").textContent =
+          `Se va a crear una publicación de "${p.nombre}" como perdida, visible para toda la comunidad.`;
+        document.getElementById("publish-zona").value = "";
+        document.getElementById("publish-descripcion").value = "";
+        document.getElementById("publish-modal").classList.add("is-open");
+      }));
+      list.querySelectorAll("[data-found]").forEach((btn) => btn.addEventListener("click", async () => {
+        const p = pets.find((x) => x.id === btn.dataset.found);
+        if (!confirm(`¿Marcar a ${p.nombre} como encontrada? Se actualiza la publicación en Encuéntrame.`)) return;
+        await setPostStatus(p.publicacionId, "encontrada");
+        showToast("¡Encontrada! Actualizamos la publicación.");
+        loadPets();
+      }));
+    }
+
+    function openPetModal(pet) {
+      document.getElementById("pet-modal-title").textContent = pet ? "Editar mascota" : "Agregar mascota";
+      document.getElementById("pet-id").value = pet ? pet.id : "";
+      document.getElementById("pet-nombre").value = pet ? pet.nombre : "";
+      document.getElementById("pet-especie").value = pet ? pet.especie : "Perro";
+      document.getElementById("pet-edad").value = pet ? (pet.edad || "") : "";
+      document.getElementById("pet-raza").value = pet ? (pet.raza || "") : "";
+      document.getElementById("pet-caracteristicas").value = pet ? (pet.caracteristicas || "") : "";
+      document.getElementById("pet-modal").classList.add("is-open");
+    }
+
+    document.getElementById("add-pet-btn").addEventListener("click", () => openPetModal(null));
+    document.getElementById("pet-cancel").addEventListener("click", () => document.getElementById("pet-modal").classList.remove("is-open"));
+    document.getElementById("pet-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const id = document.getElementById("pet-id").value;
+      const payload = {
+        nombre: document.getElementById("pet-nombre").value.trim(),
+        especie: document.getElementById("pet-especie").value,
+        edad: document.getElementById("pet-edad").value.trim(),
+        raza: document.getElementById("pet-raza").value.trim(),
+        caracteristicas: document.getElementById("pet-caracteristicas").value.trim(),
+      };
+      if (id) await updateMascota(id, payload);
+      else await addMascota(payload);
+      showToast(id ? "Mascota actualizada" : "Mascota agregada");
+      document.getElementById("pet-modal").classList.remove("is-open");
+      loadPets();
+    });
+
+    document.getElementById("publish-cancel").addEventListener("click", () => document.getElementById("publish-modal").classList.remove("is-open"));
+    document.getElementById("publish-confirm").addEventListener("click", async () => {
+      const zona = document.getElementById("publish-zona").value.trim();
+      if (!zona) { showToast("Indicá la zona donde se perdió"); return; }
+      const descripcion = document.getElementById("publish-descripcion").value.trim();
+      await publishLostPet(currentPublishPetId, { zona, descripcion });
+      document.getElementById("publish-modal").classList.remove("is-open");
+      showToast("¡Publicada en Encuéntrame!");
+      loadPets();
+    });
+
+    (async () => {
+      const user = await requireAuth();
+      if (!user) return;
+      await renderTopbar();
+      await renderBottomNav("cuenta");
+      document.getElementById("profile-email").textContent = user.email || "Usuario de CuidaPatas";
+      paused = await isAccountPaused();
+      refreshPauseUi();
+      loadPets();
+    })();
+    document.getElementById("edit-profile-btn").addEventListener("click", () => showToast("Editar perfil: próximamente"));
+    document.getElementById("row-notif").addEventListener("click", () => showToast("Preferencias de notificaciones: próximamente"));
+    document.getElementById("row-support").addEventListener("click", () => {
+      window.location.href = "mailto:soporte@cuidapatas.uy?subject=" + encodeURIComponent("Ayuda con CuidaPatas");
+    });
+    document.getElementById("row-pause").addEventListener("click", async () => {
+      const next = !paused;
+      const msg = next
+        ? "¿Pausar tu cuenta? Tu perfil y publicaciones quedan ocultos hasta que la reactives. Podés volver cuando quieras."
+        : "¿Reactivar tu cuenta? Tu perfil y publicaciones vuelven a verse para otros usuarios.";
+      if (!confirm(msg)) return;
+      await setAccountPaused(next);
+      paused = next;
+      refreshPauseUi();
+      showToast(next ? "Cuenta pausada" : "Cuenta reactivada");
+    });
+
+    document.getElementById("row-logout").addEventListener("click", async () => {
+      await logout();
+      window.location.href = "index.html";
+    });
+    document.getElementById("row-delete").addEventListener("click", async () => {
+      const ok = confirm("¿Seguro que querés eliminar tu cuenta? Esta acción no se puede deshacer y se borrarán tus datos de CuidaPatas.");
+      if (!ok) return;
+      try {
+        await deleteAccount();
+        window.location.href = "index.html";
+      } catch (err) {
+        showToast("No pudimos eliminar la cuenta: " + (err.message || err));
+      }
+    });
+  </script>
+  <script type="module" src="js/pwa.js"></script>
+</body>
+</html>

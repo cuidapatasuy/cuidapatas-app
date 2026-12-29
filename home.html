@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="es-UY">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>CuidaPatas — Inicio</title>
+<link rel="manifest" href="manifest.json" />
+<meta name="theme-color" content="#28415F" />
+<link rel="icon" href="icons/favicon.png" />
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<link rel="stylesheet" href="css/tokens.css" />
+<link rel="stylesheet" href="css/components.css" />
+<style>
+  .carousel {
+    display: flex;
+    gap: 12px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    padding: 2px 16px;
+    margin: 0 -16px;
+  }
+  .carousel::-webkit-scrollbar { display: none; }
+  .carousel-slide {
+    scroll-snap-align: start;
+    flex: 0 0 85%;
+    min-height: 130px;
+    border-radius: var(--cp-radius-card);
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    color: #fff;
+  }
+  .carousel-slide.navy { background: var(--cp-navy); }
+  .carousel-slide.mint { background: linear-gradient(135deg, var(--cp-mint), #5fa78a); }
+  .carousel-slide.coral { background: linear-gradient(135deg, var(--cp-coral), #d45b3d); }
+  .carousel-slide h3 { margin: 0 0 4px; font-size: 16px; }
+  .carousel-slide p { margin: 0; font-size: 13px; opacity: 0.9; }
+  .carousel-slide .tip-tag {
+    align-self: flex-start;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    background: rgba(255,255,255,0.25);
+    padding: 3px 9px;
+    border-radius: 999px;
+    margin-bottom: 8px;
+  }
+  .carousel-dots { display: flex; justify-content: center; gap: 6px; margin-top: 8px; }
+  .carousel-dots span { width: 6px; height: 6px; border-radius: 50%; background: var(--cp-alternate); }
+  .carousel-dots span.is-active { background: var(--cp-coral); width: 16px; border-radius: 3px; }
+
+  .section-title { font-size: 15px; font-weight: 700; color: var(--cp-text-secondary); text-transform: uppercase; letter-spacing: 0.4px; margin: 6px 0 2px; }
+  .services-list { display: flex; flex-direction: column; gap: 10px; }
+  .svc-icon--vet { background: var(--cp-accent-navy-30); color: var(--cp-navy); }
+  .svc-icon--shop { background: var(--cp-accent-coral-30); color: var(--cp-coral); }
+  .svc-icon--groom { background: #FBE2EA; color: #C94F79; }
+  .svc-icon--park { background: var(--cp-accent-mint-30); color: #3f8a6c; }
+  .svc-icon--otro { background: var(--cp-alternate); color: var(--cp-text-secondary); }
+
+  .admin-banner {
+    display: flex; align-items: center; gap: 10px;
+    background: var(--cp-accent-navy-30);
+    border-radius: var(--cp-radius-card);
+    padding: 12px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--cp-navy);
+  }
+</style>
+</head>
+<body>
+  <div class="cp-app">
+    <div id="cp-topbar"></div>
+
+    <div class="cp-search">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input type="text" placeholder="Busca servicios, adopciones, e..." disabled />
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    </div>
+
+    <div class="cp-content">
+      <a class="admin-banner" href="admin.html" id="admin-banner" style="display:none;">
+        ⚙️ Panel de administración — cargar promociones y servicios
+      </a>
+
+      <div>
+        <div class="carousel" id="carousel"></div>
+        <div class="carousel-dots" id="carousel-dots"></div>
+      </div>
+
+      <div>
+        <div class="section-title">Otros servicios y descuentos</div>
+        <div class="services-list" id="services-list"></div>
+      </div>
+    </div>
+
+    <div id="cp-nav"></div>
+  </div>
+
+  <script type="module">
+    import { requireAuth } from "./js/auth-guard.js";
+    import { renderTopbar, renderBottomNav, showToast } from "./js/ui.js";
+    import { getCampaigns, getCareTips, getServices, isAdmin } from "./js/store.js";
+
+    const ICONS = {
+      vet: { cls: "svc-icon--vet", svg: `<path d="M8 3v4M5 5h6"/><path d="M12 21c-4 0-7-2.5-7-6.5C5 10 8 7 8 7h8s3 3 3 7.5C19 18.5 16 21 12 21Z"/>` },
+      shop: { cls: "svc-icon--shop", svg: `<path d="M4 9h16l-1 11H5L4 9Z"/><path d="M8 9V6a4 4 0 0 1 8 0v3"/>` },
+      groom: { cls: "svc-icon--groom", svg: `<path d="M6 6s4 0 6 4c2-4 6-4 6-4M6 18s4 0 6-4c2 4 6 4 6 4"/>` },
+      park: { cls: "svc-icon--park", svg: `<path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11Z"/><circle cx="12" cy="10" r="2.5"/>` },
+      otro: { cls: "svc-icon--otro", svg: `<circle cx="12" cy="12" r="9"/>` },
+    };
+
+    (async () => {
+      const user = await requireAuth();
+      if (!user) return;
+      await renderTopbar();
+      await renderBottomNav("home");
+
+      if (isAdmin(user)) document.getElementById("admin-banner").style.display = "flex";
+
+      // ---- Carrusel: promociones reales, o tips de IA si no hay ninguna activa ----
+      const campaigns = await getCampaigns();
+      const carousel = document.getElementById("carousel");
+      const dots = document.getElementById("carousel-dots");
+
+      let slides;
+      if (campaigns.length) {
+        slides = campaigns.map((c) => `
+          <div class="carousel-slide ${c.color}">
+            <h3>${c.titulo}</h3>
+            <p>${c.subtitulo}</p>
+          </div>`);
+      } else {
+        const tips = getCareTips();
+        slides = tips.map((t) => `
+          <div class="carousel-slide ${t.color}">
+            <div class="tip-tag">💡 Tip de cuidado</div>
+            <h3>${t.titulo}</h3>
+            <p>${t.texto}</p>
+          </div>`);
+      }
+      carousel.innerHTML = slides.join("");
+      dots.innerHTML = slides.map((_, i) => `<span class="${i === 0 ? "is-active" : ""}"></span>`).join("");
+
+      carousel.addEventListener("scroll", () => {
+        const idx = Math.round(carousel.scrollLeft / carousel.clientWidth);
+        [...dots.children].forEach((d, i) => d.classList.toggle("is-active", i === idx));
+      });
+
+      // ---- Servicios (editables desde el panel de administración) ----
+      const services = await getServices();
+      const list = document.getElementById("services-list");
+      list.innerHTML = services.map((s) => {
+        const icon = ICONS[s.icono] || ICONS.otro;
+        return `
+          <button class="cp-row" data-svc="${s.titulo}" style="text-align:left;border:none;">
+            <div class="cp-row__icon ${icon.cls}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">${icon.svg}</svg></div>
+            <div class="cp-row__text"><div class="cp-row__title">${s.titulo}</div><div class="cp-row__subtitle">${s.subtitulo}</div></div>
+            <svg class="cp-row__chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>
+          </button>`;
+      }).join("");
+      list.querySelectorAll(".cp-row").forEach((row) => {
+        row.addEventListener("click", () => showToast(`${row.dataset.svc}: próximamente`));
+      });
+    })();
+  </script>
+  <script type="module" src="js/pwa.js"></script>
+</body>
+</html>

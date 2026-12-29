@@ -1,0 +1,389 @@
+/* =========================================================
+   CuidaPatas — Componentes visuales compartidos
+   (barra superior, fila de contacto, botón outline navy, etc.
+   Reutilizados en todas las pantallas por indicación del proyecto)
+   ========================================================= */
+
+/* ---------- Barra superior (header) ---------- */
+.cp-topbar {
+  height: var(--cp-header-h);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px;
+  background: var(--cp-bg-primary);
+  border-bottom: 1px solid var(--cp-alternate);
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+.cp-topbar__menu-btn {
+  background: none;
+  border: none;
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--cp-navy);
+}
+.cp-topbar__logo {
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.3px;
+}
+.cp-topbar__logo span.navy { color: var(--cp-navy); }
+.cp-topbar__logo span.coral { color: var(--cp-coral); }
+.cp-topbar__right {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.cp-bell {
+  position: relative;
+  width: 24px;
+  height: 24px;
+  color: var(--cp-navy);
+}
+.cp-dot {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--cp-coral);
+  border: 1.5px solid var(--cp-bg-primary);
+  display: none;
+}
+.cp-dot.is-visible { display: block; }
+.cp-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--cp-alternate);
+  border: 1px solid var(--cp-alternate);
+}
+
+/* ---------- Buscador ---------- */
+.cp-search {
+  margin: 14px 16px 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--cp-mint-tint);
+  border-radius: var(--cp-radius-pill);
+  padding: 10px 14px;
+}
+.cp-search input {
+  flex: 1;
+  border: none;
+  background: transparent;
+  outline: none;
+  font-size: 15px;
+  color: var(--cp-text-primary);
+}
+.cp-search input::placeholder { color: var(--cp-text-secondary); }
+.cp-search svg { color: var(--cp-text-secondary); flex-shrink: 0; }
+
+/* ---------- Botones ---------- */
+.cp-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 14px 20px;
+  border-radius: var(--cp-radius-pill);
+  font-size: 16px;
+  font-weight: 700;
+  border: none;
+  transition: transform 0.05s ease, opacity 0.15s ease;
+}
+.cp-btn:active { transform: scale(0.98); }
+.cp-btn--mint { background: var(--cp-mint); color: #fff; }
+.cp-btn--navy { background: var(--cp-navy); color: #fff; }
+.cp-btn--outline-navy {
+  background: transparent;
+  color: var(--cp-navy);
+  border: 1.5px solid var(--cp-navy);
+}
+.cp-btn--coral { background: var(--cp-coral); color: #fff; }
+.cp-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.cp-btn--sm { padding: 10px 16px; font-size: 14px; }
+
+/* ---------- Inputs ---------- */
+.cp-field {
+  width: 100%;
+  padding: 15px 18px;
+  border-radius: var(--cp-radius-input);
+  border: 1.5px solid var(--cp-alternate);
+  background: var(--cp-bg-primary);
+  font-size: 15px;
+  outline: none;
+  color: var(--cp-text-primary);
+}
+.cp-field:focus { border-color: var(--cp-mint); }
+.cp-field--on-navy {
+  background: rgba(255,255,255,0.95);
+  border: none;
+}
+
+/* ---------- Tarjetas ---------- */
+.cp-card {
+  background: var(--cp-bg-primary);
+  border-radius: var(--cp-radius-card);
+  box-shadow: var(--cp-shadow-card);
+  overflow: hidden;
+}
+
+/* Fila de contacto / servicio (reutilizada: Home > servicios, Cuenta > filas) */
+.cp-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  background: var(--cp-bg-primary);
+  border-radius: var(--cp-radius-card);
+  box-shadow: var(--cp-shadow-card);
+}
+.cp-row__icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.cp-row__text { flex: 1; min-width: 0; }
+.cp-row__title { font-weight: 700; font-size: 15px; color: var(--cp-text-primary); }
+.cp-row__subtitle { font-size: 13px; color: var(--cp-text-secondary); margin-top: 2px; }
+.cp-row__chevron { color: var(--cp-text-secondary); flex-shrink: 0; }
+
+/* ---------- Pills de filtro ---------- */
+.cp-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 16px;
+  border-radius: var(--cp-radius-pill);
+  border: 1.5px solid var(--cp-alternate);
+  background: var(--cp-bg-primary);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--cp-text-primary);
+  white-space: nowrap;
+}
+.cp-pill.is-active {
+  background: var(--cp-navy);
+  color: #fff;
+  border-color: var(--cp-navy);
+}
+.cp-pill--icon {
+  padding: 9px;
+  width: 38px;
+  height: 38px;
+  justify-content: center;
+}
+
+/* ---------- Barra de navegación inferior ---------- */
+.cp-nav {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  background: var(--cp-bg-primary);
+  border-top: 1px solid var(--cp-alternate);
+  padding: 8px 4px calc(8px + env(safe-area-inset-bottom));
+  z-index: 20;
+}
+.cp-nav__item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 6px 2px;
+  color: var(--cp-text-secondary);
+  background: none;
+  border: none;
+  position: relative;
+}
+.cp-nav__item.is-active { color: var(--cp-coral); }
+.cp-nav__item span { font-size: 11px; font-weight: 600; }
+.cp-nav__dot {
+  position: absolute;
+  top: 2px;
+  right: calc(50% - 16px);
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--cp-coral);
+  border: 1.5px solid var(--cp-bg-primary);
+  display: none;
+}
+.cp-nav__dot.is-visible { display: block; }
+
+/* ---------- Popup deslizante desde arriba (Colaborar con refugio) ---------- */
+.cp-popup-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(31, 42, 55, 0.45);
+  z-index: 50;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+.cp-popup-overlay.is-open { opacity: 1; pointer-events: auto; }
+
+.cp-popup-overlay .cp-app-bounds {
+  max-width: var(--cp-max-width);
+  margin: 0 auto;
+  position: relative;
+  height: 100%;
+}
+@media (min-width: 900px) {
+  .cp-popup-overlay .cp-app-bounds { max-width: 900px; }
+}
+
+.cp-popup {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  background: var(--cp-bg-primary);
+  border-radius: 0 0 24px 24px;
+  box-shadow: var(--cp-shadow-popup);
+  padding: 20px 20px 26px;
+  transform: translateY(-100%);
+  transition: transform 0.28s cubic-bezier(.32,.72,0,1);
+}
+.cp-popup-overlay.is-open .cp-popup { transform: translateY(0); }
+
+.cp-popup__handle {
+  width: 40px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--cp-alternate);
+  margin: 0 auto 14px;
+}
+.cp-popup__title {
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--cp-navy);
+  margin-bottom: 4px;
+}
+.cp-popup__subtitle {
+  font-size: 13px;
+  color: var(--cp-text-secondary);
+  margin-bottom: 16px;
+}
+.cp-copy-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--cp-bg-secondary);
+  margin-bottom: 10px;
+}
+.cp-copy-row__label { font-size: 11px; color: var(--cp-text-secondary); text-transform: uppercase; letter-spacing: 0.4px; }
+.cp-copy-row__value { font-size: 15px; font-weight: 700; color: var(--cp-text-primary); word-break: break-all; }
+.cp-copy-btn {
+  flex-shrink: 0;
+  background: var(--cp-accent-mint-30);
+  color: var(--cp-navy);
+  border: none;
+  border-radius: var(--cp-radius-pill);
+  padding: 7px 12px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.cp-copy-btn.is-copied { background: var(--cp-success); color: #fff; }
+
+/* ---------- Modal centrado (ej: formulario de contacto a refugio) ---------- */
+.cp-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(31, 42, 55, 0.45);
+  z-index: 55;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+.cp-modal-overlay.is-open { opacity: 1; pointer-events: auto; }
+.cp-modal {
+  width: 100%;
+  max-width: var(--cp-max-width);
+  background: var(--cp-bg-primary);
+  border-radius: 24px 24px 0 0;
+  padding: 20px 20px calc(20px + env(safe-area-inset-bottom));
+  transform: translateY(100%);
+  transition: transform 0.28s cubic-bezier(.32,.72,0,1);
+}
+@media (min-width: 900px) {
+  .cp-modal-overlay { align-items: center; }
+  .cp-modal { border-radius: 24px; max-width: 420px; transform: translateY(16px); }
+}
+.cp-modal-overlay.is-open .cp-modal { transform: translateY(0); }
+.cp-modal__title { font-size: 17px; font-weight: 800; color: var(--cp-navy); margin-bottom: 4px; }
+.cp-modal__subtitle { font-size: 13px; color: var(--cp-text-secondary); margin-bottom: 14px; }
+.cp-textarea {
+  width: 100%;
+  min-height: 100px;
+  padding: 14px 16px;
+  border-radius: var(--cp-radius-input);
+  border: 1.5px solid var(--cp-alternate);
+  font-size: 14px;
+  font-family: inherit;
+  resize: vertical;
+  outline: none;
+  margin-bottom: 14px;
+}
+.cp-textarea:focus { border-color: var(--cp-mint); }
+.cp-modal__actions { display: flex; gap: 10px; }
+
+/* ---------- Toast ---------- */
+.cp-toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--cp-nav-h) + 16px);
+  transform: translate(-50%, 10px);
+  background: var(--cp-navy);
+  color: #fff;
+  padding: 12px 20px;
+  border-radius: var(--cp-radius-pill);
+  font-size: 14px;
+  font-weight: 600;
+  box-shadow: var(--cp-shadow-card);
+  opacity: 0;
+  pointer-events: none;
+  transition: all 0.2s ease;
+  z-index: 100;
+  white-space: nowrap;
+}
+.cp-toast.is-visible { opacity: 1; transform: translate(-50%, 0); }
+
+/* ---------- Banner de aviso (ej: Firebase sin configurar) ---------- */
+.cp-banner {
+  margin: 12px 16px 0;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #FFF6DE;
+  border: 1px solid var(--cp-warning);
+  font-size: 13px;
+  color: #7A5B00;
+  line-height: 1.4;
+}
+.cp-banner a { text-decoration: underline; font-weight: 700; }
+
+/* ---------- Utilidades ---------- */
+.cp-content { flex: 1; padding: 16px 16px 24px; display: flex; flex-direction: column; gap: 14px; }
+.cp-h1 { font-size: 20px; font-weight: 800; color: var(--cp-text-primary); margin: 4px 0 0; }
+.cp-muted { color: var(--cp-text-secondary); font-size: 13px; }
+.cp-empty { text-align: center; padding: 48px 20px; color: var(--cp-text-secondary); }

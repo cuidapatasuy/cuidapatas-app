@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="es-UY">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>CuidaPatas — Iniciar sesión</title>
+<meta name="description" content="CuidaPatas: adopción, mascotas perdidas y cuidadores en Uruguay." />
+<link rel="manifest" href="manifest.json" />
+<meta name="theme-color" content="#28415F" />
+<link rel="icon" href="icons/favicon.png" />
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<link rel="stylesheet" href="css/tokens.css" />
+<style>
+  body { background: var(--cp-navy); }
+  .login-shell {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background: var(--cp-navy);
+    color: #fff;
+  }
+  @media (min-width: 900px) {
+    .login-shell { max-width: 480px; margin: 0 auto; box-shadow: 0 0 40px rgba(0,0,0,0.25); }
+  }
+  .login-topbar {
+    padding: 18px 16px 10px;
+    background: #fff;
+    text-align: center;
+  }
+  .login-topbar .cp-topbar__logo { font-size: 20px; font-weight: 800; }
+  .login-body { flex: 1; padding: 36px 28px 40px; display: flex; flex-direction: column; align-items: center; }
+  .login-logo { width: 150px; height: 150px; margin-bottom: 18px; }
+  .login-title { font-size: 26px; font-weight: 800; margin: 6px 0 28px; text-align: center; }
+  .login-form { width: 100%; display: flex; flex-direction: column; gap: 14px; }
+  .login-links { margin-top: 18px; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+  .login-links a, .login-links button { background: none; border: none; color: #fff; font-size: 14px; }
+  .login-links a { text-decoration: underline; }
+  .login-error {
+    background: rgba(255,89,99,0.18);
+    border: 1px solid var(--cp-error);
+    color: #fff;
+    padding: 10px 14px;
+    border-radius: 12px;
+    font-size: 13px;
+    display: none;
+  }
+  .login-error.is-visible { display: block; }
+  .cp-banner--on-navy { background: rgba(255,255,255,0.12); border-color: rgba(255,255,255,0.3); color: #fff; }
+  .mode-toggle-hint { font-size: 13px; color: rgba(255,255,255,0.75); margin-top: 2px; }
+</style>
+</head>
+<body>
+  <div class="login-shell">
+    <div class="login-topbar">
+      <div class="cp-topbar__logo"><span style="color:var(--cp-navy)">Cuida</span><span style="color:var(--cp-coral)">Patas</span></div>
+    </div>
+
+    <div class="login-body">
+      <img class="login-logo" src="assets/logoCP.png" alt="Logo CuidaPatas" />
+      <h1 class="login-title" id="login-heading">¿¡Empezamos!?</h1>
+
+      <div id="preview-banner" class="cp-banner cp-banner--on-navy" style="display:none;">
+        Modo vista previa: todavía no conectaste tu proyecto de Firebase, así que esta sesión se guarda solo en este navegador. Ver README para conectar Firebase.
+      </div>
+
+      <form class="login-form" id="login-form">
+        <div class="login-error" id="login-error"></div>
+        <input class="cp-field cp-field--on-navy" type="email" id="email" placeholder="Correo electrónico" autocomplete="email" required />
+        <input class="cp-field cp-field--on-navy" type="password" id="password" placeholder="Contraseña" autocomplete="current-password" required minlength="6" />
+        <button type="submit" class="cp-btn cp-btn--mint" id="submit-btn">Iniciar sesión</button>
+      </form>
+
+      <div class="login-links">
+        <a href="#" id="forgot-link">¿Olvidaste tu contraseña?</a>
+        <button id="toggle-mode" type="button">Crear una cuenta</button>
+        <div class="mode-toggle-hint" id="mode-hint" style="display:none;">¿Ya tenés cuenta? <span style="text-decoration:underline;cursor:pointer;" id="back-to-login">Iniciá sesión</span></div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { login, signup, getCurrentUser, isFirebaseConfigured } from "./js/store.js";
+
+    const form = document.getElementById("login-form");
+    const emailEl = document.getElementById("email");
+    const passEl = document.getElementById("password");
+    const errorEl = document.getElementById("login-error");
+    const submitBtn = document.getElementById("submit-btn");
+    const toggleBtn = document.getElementById("toggle-mode");
+    const backLink = document.getElementById("back-to-login");
+    const heading = document.getElementById("login-heading");
+    const modeHint = document.getElementById("mode-hint");
+    const forgotLink = document.getElementById("forgot-link");
+
+    if (!isFirebaseConfigured) {
+      document.getElementById("preview-banner").style.display = "block";
+    }
+
+    // Si ya hay sesión iniciada, va directo al Home.
+    getCurrentUser().then((u) => { if (u) window.location.replace("home.html"); });
+
+    let mode = "login"; // "login" | "signup"
+    function setMode(next) {
+      mode = next;
+      const isSignup = mode === "signup";
+      heading.textContent = isSignup ? "Creá tu cuenta" : "¿¡Empezamos!?";
+      submitBtn.textContent = isSignup ? "Crear cuenta" : "Iniciar sesión";
+      toggleBtn.style.display = isSignup ? "none" : "inline";
+      forgotLink.style.display = isSignup ? "none" : "inline";
+      modeHint.style.display = isSignup ? "flex" : "none";
+      errorEl.classList.remove("is-visible");
+    }
+    toggleBtn.addEventListener("click", () => setMode("signup"));
+    backLink.addEventListener("click", () => setMode("login"));
+
+    forgotLink.addEventListener("click", async (e) => {
+      e.preventDefault();
+      if (!isFirebaseConfigured) {
+        errorEl.textContent = "Esta función necesita que Firebase ya esté conectado.";
+        errorEl.classList.add("is-visible");
+        return;
+      }
+      const email = emailEl.value.trim();
+      if (!email) { errorEl.textContent = "Ingresá tu correo para recuperar la contraseña."; errorEl.classList.add("is-visible"); return; }
+      const { getFirebase } = await import("./js/firebase.js");
+      const fb = await getFirebase();
+      try {
+        await fb.sendPasswordResetEmail(fb.auth, email);
+        errorEl.textContent = "Te enviamos un correo para restablecer tu contraseña.";
+        errorEl.style.borderColor = "var(--cp-success)";
+        errorEl.classList.add("is-visible");
+      } catch (err) {
+        errorEl.textContent = "No pudimos enviar el correo: " + (err.message || err);
+        errorEl.classList.add("is-visible");
+      }
+    });
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      errorEl.classList.remove("is-visible");
+      submitBtn.disabled = true;
+      const email = emailEl.value.trim();
+      const password = passEl.value;
+      try {
+        if (mode === "signup") await signup(email, password);
+        else await login(email, password);
+        window.location.href = "home.html";
+      } catch (err) {
+        errorEl.textContent = humanizeError(err);
+        errorEl.classList.add("is-visible");
+      } finally {
+        submitBtn.disabled = false;
+      }
+    });
+
+    function humanizeError(err) {
+      const code = err && err.code || "";
+      if (code.includes("wrong-password") || code.includes("invalid-credential")) return "Correo o contraseña incorrectos.";
+      if (code.includes("user-not-found")) return "No existe una cuenta con ese correo.";
+      if (code.includes("email-already-in-use")) return "Ya existe una cuenta con ese correo.";
+      if (code.includes("weak-password")) return "La contraseña debe tener al menos 6 caracteres.";
+      if (code.includes("invalid-email")) return "El correo no es válido.";
+      return err.message || "Ocurrió un error. Probá de nuevo.";
+    }
+  </script>
+</body>
+</html>
