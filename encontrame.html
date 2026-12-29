@@ -383,10 +383,11 @@
       list.innerHTML = posts.map((post) => {
         const edadTxt = post.edad ? ", " + post.edad : "";
         const fechaTxt = formatFecha(post.fecha);
+        const fotoPost = post.fotos && post.fotos[0];
         return `
           <div class="ef-gcard" data-post="${post.id}">
-            <div class="ef-gcard__photo ${post.color || "navy"}">
-              ${pawIcon()}
+            <div class="ef-gcard__photo ${post.color || "navy"}" ${fotoPost ? `style="background-image:url('${fotoPost}');background-size:cover;background-position:center;"` : ""}>
+              ${fotoPost ? "" : pawIcon()}
               <span class="ef-gcard__badge ${post.estado}">${post.estado}</span>
             </div>
             <div class="ef-gcard__body">
@@ -457,7 +458,13 @@
           <span class="ef-badge ${post.estado}" style="position:static;display:inline-block;">${post.estado}</span>
         </div>
 
-        <div class="ef-detail-photo ${post.color || "navy"}">${pawIcon()}</div>
+        <div class="ef-detail-photo ${post.color || "navy"}" id="detail-photo-main" ${post.fotos && post.fotos[0] ? `style="background-image:url('${post.fotos[0]}');background-size:cover;background-position:center;"` : ""}>${post.fotos && post.fotos[0] ? "" : pawIcon()}</div>
+        ${post.fotos && post.fotos.length > 1 ? `
+          <div style="display:flex;gap:6px;margin:-8px 0 12px;">
+            ${post.fotos.map((f, i) => `
+              <button type="button" class="ef-detail-thumb" data-detail-foto="${i}" style="width:48px;height:48px;border-radius:8px;overflow:hidden;border:2px solid ${i === 0 ? "var(--cp-navy)" : "transparent"};padding:0;background:url('${f}') center/cover;flex-shrink:0;"></button>
+            `).join("")}
+          </div>` : ""}
 
         <div class="ef-detail-lastseen">
           <span>📍</span>
@@ -484,6 +491,17 @@
 
       document.getElementById("detail-body").querySelectorAll("[data-step]").forEach((btn) => {
         btn.addEventListener("click", () => openStepModal(post, updates[Number(btn.dataset.step)]));
+      });
+      document.getElementById("detail-body").querySelectorAll("[data-detail-foto]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const foto = post.fotos[Number(btn.dataset.detailFoto)];
+          const mainPhoto = document.getElementById("detail-photo-main");
+          mainPhoto.style.backgroundImage = `url('${foto}')`;
+          mainPhoto.style.backgroundSize = "cover";
+          mainPhoto.style.backgroundPosition = "center";
+          document.querySelectorAll(".ef-detail-thumb").forEach((t) => { t.style.borderColor = "transparent"; });
+          btn.style.borderColor = "var(--cp-navy)";
+        });
       });
       document.getElementById("detail-back-btn").addEventListener("click", () => {
         document.getElementById("detail-modal").classList.remove("is-open");

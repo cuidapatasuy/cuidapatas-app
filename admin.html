@@ -50,6 +50,15 @@
   .bulk-import__body { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
   .bulk-import__help { font-size: 12px; color: var(--cp-text-secondary); margin: 0; line-height: 1.5; }
   .bulk-import textarea.cp-textarea { font-family: monospace; font-size: 11.5px; }
+
+  .pet-foto-thumb { position: relative; width: 64px; height: 64px; border-radius: 12px; overflow: hidden; background: var(--cp-bg-secondary); flex-shrink: 0; }
+  .pet-foto-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .pet-foto-thumb button {
+    position: absolute; top: 2px; right: 2px; width: 18px; height: 18px; border-radius: 50%;
+    background: rgba(0,0,0,0.6); color: #fff; border: none; font-size: 10px; line-height: 1;
+    display: flex; align-items: center; justify-content: center; padding: 0;
+  }
+  .item-row__photo { width: 46px; height: 46px; border-radius: 12px; flex-shrink: 0; background-size: cover; background-position: center; display: flex; align-items: center; justify-content: center; color: #fff; }
 </style>
 </head>
 <body>
@@ -81,6 +90,7 @@
         <button class="tab-btn" data-tab="servicios">Servicios</button>
         <button class="tab-btn" data-tab="vets">Veterinarias</button>
         <button class="tab-btn" data-tab="espacios">Espacios</button>
+        <button class="tab-btn" data-tab="adoptame">Adoptame</button>
       </div>
 
       <!-- Promociones -->
@@ -235,6 +245,54 @@
 
         <div id="es-list" style="display:flex;flex-direction:column;gap:10px;"></div>
       </div>
+
+      <!-- Adoptame -->
+      <div class="admin-panel" id="panel-adoptame">
+        <p class="cp-muted" style="margin:0;">Animales en adopción que se muestran en Adoptame. Mientras los refugios no tengan login propio, la fundadora los carga acá a mano (con fotos reales: son clave para que adopten al animal).</p>
+        <form class="admin-form" id="pet-form">
+          <div class="admin-form__title" id="pet-form-title">Nueva mascota en adopción</div>
+          <input type="hidden" id="pet-id" />
+          <input class="cp-field" id="pet-nombre" placeholder="Nombre" required />
+          <div class="form-row">
+            <input class="cp-field" id="pet-edad" placeholder="Edad (ej: 1 año)" />
+            <select class="cp-field" id="pet-sexo">
+              <option value="Hembra">Hembra</option>
+              <option value="Macho">Macho</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <select class="cp-field" id="pet-tamano">
+              <option value="Pequeño">Pequeño</option>
+              <option value="Mediano">Mediano</option>
+              <option value="Grande">Grande</option>
+            </select>
+            <select class="cp-field" id="pet-ubicacion" required></select>
+          </div>
+          <textarea class="cp-textarea" id="pet-descripcion" placeholder="Descripción (carácter, cómo se lleva con otros animales, salud, etc.)"></textarea>
+          <div class="form-row">
+            <input class="cp-field" id="pet-refugio" placeholder="Nombre del refugio" required />
+            <input class="cp-field" id="pet-refugio-email" type="email" placeholder="Email de contacto del refugio" required />
+          </div>
+          <select class="cp-field" id="pet-color">
+            <option value="coral">Color de respaldo: coral</option>
+            <option value="mint">Color de respaldo: verde menta</option>
+            <option value="navy">Color de respaldo: navy</option>
+          </select>
+          <div class="cp-muted" style="font-size:11px;margin-top:-4px;">Se usa como fondo de la tarjeta sólo si todavía no hay ninguna foto cargada.</div>
+          <div>
+            <div class="cp-muted" style="font-size:12px;margin-bottom:6px;">Fotos (hasta 3)</div>
+            <div id="pet-fotos-grid" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;"></div>
+            <input type="file" accept="image/*" multiple id="pet-foto-input" style="display:none;" />
+            <button type="button" class="cp-btn cp-btn--outline-navy cp-btn--sm" style="width:auto;" id="pet-foto-add-btn">📷 Agregar foto</button>
+          </div>
+          <label class="checkbox-line"><input type="checkbox" id="pet-activo" checked /> Visible en Adoptame</label>
+          <div class="form-row">
+            <button type="submit" class="cp-btn cp-btn--navy">Guardar</button>
+            <button type="button" class="cp-btn cp-btn--outline-navy" id="pet-cancel" style="display:none;">Cancelar edición</button>
+          </div>
+        </form>
+        <div id="pet-list" style="display:flex;flex-direction:column;gap:10px;"></div>
+      </div>
     </div>
   </div>
 
@@ -247,6 +305,8 @@
       getAllServices, addService, updateService, deleteService,
       getVeterinarias, addVeterinaria, updateVeterinaria, deleteVeterinaria,
       getEspacios, addEspacio, updateEspacio, deleteEspacio,
+      getAllPets, addPet, updatePet, deletePet,
+      getCurrentUser, comprimirFoto, subirFotoMascota, borrarFotoMascota,
     } from "./js/store.js";
 
     const DEPARTAMENTOS = [
@@ -620,10 +680,165 @@
         }),
       }));
 
+      // ---------- Adoptame ----------
+      const petDeptSelect = document.getElementById("pet-ubicacion");
+      petDeptSelect.innerHTML = DEPARTAMENTOS.map((d) => `<option value="${d}">${d}</option>`).join("");
+
+      // Mismo patrón de selector de fotos que cuenta.html (hasta 3, con
+      // preview y opción de quitar), subiendo a la carpeta
+      // "mascotas_adopcion/{id}/..." en vez de "mascotas/{uid}/{id}/...".
+      let petFotosExistentes = [];
+      let petFotosNuevas = [];
+      let petFotosQuitadas = [];
+      function renderPetFotosGrid() {
+        const grid = document.getElementById("pet-fotos-grid");
+        const total = petFotosExistentes.length + petFotosNuevas.length;
+        const cells = [];
+        petFotosExistentes.forEach((url, i) => {
+          cells.push(`<div class="pet-foto-thumb"><img src="${url}" /><button type="button" data-remove-existing="${i}">✕</button></div>`);
+        });
+        petFotosNuevas.forEach((file, i) => {
+          cells.push(`<div class="pet-foto-thumb"><img src="${URL.createObjectURL(file)}" /><button type="button" data-remove-new="${i}">✕</button></div>`);
+        });
+        grid.innerHTML = cells.join("");
+        document.getElementById("pet-foto-add-btn").style.display = total >= 3 ? "none" : "inline-flex";
+        grid.querySelectorAll("[data-remove-existing]").forEach((btn) => btn.addEventListener("click", () => {
+          const idx = Number(btn.dataset.removeExisting);
+          petFotosQuitadas.push(petFotosExistentes[idx]);
+          petFotosExistentes.splice(idx, 1);
+          renderPetFotosGrid();
+        }));
+        grid.querySelectorAll("[data-remove-new]").forEach((btn) => btn.addEventListener("click", () => {
+          petFotosNuevas.splice(Number(btn.dataset.removeNew), 1);
+          renderPetFotosGrid();
+        }));
+      }
+      document.getElementById("pet-foto-add-btn").addEventListener("click", () => document.getElementById("pet-foto-input").click());
+      document.getElementById("pet-foto-input").addEventListener("change", (e) => {
+        const remaining = 3 - (petFotosExistentes.length + petFotosNuevas.length);
+        petFotosNuevas.push(...Array.from(e.target.files || []).slice(0, Math.max(remaining, 0)));
+        e.target.value = "";
+        renderPetFotosGrid();
+      });
+
+      async function loadPets() {
+        const pets = await getAllPets();
+        const list = document.getElementById("pet-list");
+        list.innerHTML = pets.length ? pets.map((p) => {
+          const foto = p.fotos && p.fotos[0];
+          return `
+          <div class="item-row ${p.activo === false ? "is-inactive" : ""}">
+            ${foto
+              ? `<div class="item-row__photo" style="background-image:url('${foto}');"></div>`
+              : `<div class="item-row__swatch ${p.color || "navy"}"></div>`}
+            <div class="item-row__body">
+              <div class="item-row__title">${p.nombre} <span class="cp-muted" style="font-weight:500;">(${p.sexo || "?"}, ${p.tamano || "?"})</span></div>
+              <div class="item-row__subtitle">${p.ubicacion || ""}${p.refugio ? " — " + p.refugio : ""}</div>
+            </div>
+            <div class="item-row__actions">
+              <button class="icon-btn" data-edit-pet="${p.id}" title="Editar">✏️</button>
+              <button class="icon-btn" data-del-pet="${p.id}" title="Eliminar">🗑️</button>
+            </div>
+          </div>`;
+        }).join("") : `<p class="cp-muted">No hay mascotas en adopción cargadas todavía.</p>`;
+
+        list.querySelectorAll("[data-edit-pet]").forEach((btn) => btn.addEventListener("click", () => {
+          const p = pets.find((x) => x.id === btn.dataset.editPet);
+          document.getElementById("pet-id").value = p.id;
+          document.getElementById("pet-nombre").value = p.nombre || "";
+          document.getElementById("pet-edad").value = p.edad || "";
+          document.getElementById("pet-sexo").value = p.sexo || "Hembra";
+          document.getElementById("pet-tamano").value = p.tamano || "Mediano";
+          document.getElementById("pet-ubicacion").value = p.ubicacion || "Montevideo";
+          document.getElementById("pet-descripcion").value = p.descripcion || "";
+          document.getElementById("pet-refugio").value = p.refugio || "";
+          document.getElementById("pet-refugio-email").value = p.refugioEmail || "";
+          document.getElementById("pet-color").value = p.color || "coral";
+          document.getElementById("pet-activo").checked = p.activo !== false;
+          petFotosExistentes = p.fotos ? [...p.fotos] : [];
+          petFotosNuevas = [];
+          petFotosQuitadas = [];
+          renderPetFotosGrid();
+          document.getElementById("pet-form-title").textContent = "Editar mascota en adopción";
+          document.getElementById("pet-cancel").style.display = "block";
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }));
+        list.querySelectorAll("[data-del-pet]").forEach((btn) => btn.addEventListener("click", async () => {
+          if (!confirm("¿Eliminar esta mascota de Adoptame?")) return;
+          await deletePet(btn.dataset.delPet);
+          showToast("Mascota eliminada");
+          loadPets();
+        }));
+      }
+
+      function resetPetForm() {
+        document.getElementById("pet-form").reset();
+        document.getElementById("pet-id").value = "";
+        document.getElementById("pet-activo").checked = true;
+        petFotosExistentes = [];
+        petFotosNuevas = [];
+        petFotosQuitadas = [];
+        renderPetFotosGrid();
+        document.getElementById("pet-form-title").textContent = "Nueva mascota en adopción";
+        document.getElementById("pet-cancel").style.display = "none";
+      }
+      document.getElementById("pet-cancel").addEventListener("click", resetPetForm);
+      document.getElementById("pet-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const submitBtn = e.target.querySelector("button[type=submit]");
+        if (submitBtn.disabled) return;
+        submitBtn.disabled = true;
+        const originalLabel = submitBtn.textContent;
+        const id = document.getElementById("pet-id").value;
+        const payload = {
+          nombre: document.getElementById("pet-nombre").value.trim(),
+          edad: document.getElementById("pet-edad").value.trim(),
+          sexo: document.getElementById("pet-sexo").value,
+          tamano: document.getElementById("pet-tamano").value,
+          ubicacion: document.getElementById("pet-ubicacion").value,
+          descripcion: document.getElementById("pet-descripcion").value.trim(),
+          refugio: document.getElementById("pet-refugio").value.trim(),
+          refugioEmail: document.getElementById("pet-refugio-email").value.trim(),
+          color: document.getElementById("pet-color").value,
+          activo: document.getElementById("pet-activo").checked,
+        };
+        try {
+          let petId = id;
+          if (petId) await updatePet(petId, payload);
+          else petId = await addPet(payload);
+
+          let fotosFinal = [...petFotosExistentes];
+          if (petFotosNuevas.length) {
+            if (isFirebaseConfigured) {
+              for (let i = 0; i < petFotosNuevas.length; i++) {
+                submitBtn.textContent = `Subiendo foto ${i + 1}/${petFotosNuevas.length}...`;
+                const blob = await comprimirFoto(petFotosNuevas[i]);
+                const path = `mascotas_adopcion/${petId}/${Date.now()}_${i}.jpg`;
+                fotosFinal.push(await subirFotoMascota(path, blob));
+              }
+            } else {
+              showToast("Las fotos no se guardan en modo vista previa (falta conectar Storage).");
+            }
+          }
+          await updatePet(petId, { fotos: fotosFinal });
+          for (const url of petFotosQuitadas) await borrarFotoMascota(url);
+
+          showToast(id ? "Mascota actualizada" : "Mascota creada");
+          resetPetForm();
+          loadPets();
+        } catch (err) {
+          showToast("No se pudo guardar: " + (err.message || "intentá de nuevo"));
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.textContent = originalLabel;
+        }
+      });
+
       loadPromos();
       loadServices();
       loadVets();
       loadEspacios();
+      loadPets();
     })();
   </script>
   <script type="module" src="js/pwa.js"></script>

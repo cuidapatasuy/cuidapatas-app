@@ -101,13 +101,26 @@
     white-space: nowrap;
   }
   .pets-list.is-grid .pet-actions .cp-btn svg { width: 13px; height: 13px; flex-shrink: 0; }
+
+  /* "Todavía no hay mascotas reales cargadas": mismo patrón visual que el
+     estado vacío de "Mis mascotas" en Cuenta (ícono en círculo + título +
+     subtítulo), en vez del aviso genérico de "sin resultados con estos
+     filtros" (ese se reserva para cuando sí hay mascotas pero ninguna
+     coincide con los filtros elegidos). */
+  .ad-soon { text-align: center; padding: 40px 24px; }
+  .ad-soon__icon {
+    width: 64px; height: 64px; border-radius: 50%; background: var(--cp-mint-tint); color: var(--cp-navy);
+    display: flex; align-items: center; justify-content: center; margin: 0 auto 14px; font-size: 28px;
+  }
+  .ad-soon__title { font-weight: 800; font-size: 16px; margin-bottom: 6px; }
+  .ad-soon__subtitle { font-size: 13px; color: var(--cp-text-secondary); line-height: 1.5; max-width: 320px; margin: 0 auto; }
 </style>
 </head>
 <body>
   <div class="cp-app">
     <div id="cp-topbar"></div>
 
-    <div class="cp-search">
+    <div class="cp-search" id="ad-search-wrap">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
       <input type="text" id="ad-search" placeholder="Encontrá tu nuevo mejor amigo" />
     </div>
@@ -115,7 +128,13 @@
     <div class="cp-content">
       <h1 class="cp-h1" style="margin-top:0;">Tu Próximo Mejor Amigo</h1>
 
-      <div class="filters-row">
+      <div class="ad-soon" id="no-pets-yet" style="display:none;">
+        <div class="ad-soon__icon">🐾</div>
+        <div class="ad-soon__title">¡Muy pronto vas a conocer a tu próximo mejor amigo!</div>
+        <div class="ad-soon__subtitle">Estamos sumando a los primeros refugios y sus peludos en adopción. Volvé pronto para conocerlos.</div>
+      </div>
+
+      <div class="filters-row" id="ad-filters-row">
         <div class="filters-row__scroll">
           <div class="filter-wrap">
             <button class="cp-pill" data-filter="tamano">Tamaño</button>
@@ -195,8 +214,24 @@
     const FILTER_OPTIONS = {
       tamano: ["Todos", "Pequeño", "Mediano", "Grande"],
       sexo: ["Todos", "Macho", "Hembra"],
-      ubicacion: ["Todos", "Montevideo", "Canelones"],
+      // La lista de departamentos se arma dinámicamente a partir de los
+      // datos reales (ver initUbicacionOptions): antes estaba hardcodeada a
+      // sólo Montevideo/Canelones, que eran los únicos departamentos de los
+      // 3 animales de ejemplo.
+      ubicacion: ["Todos"],
     };
+    // Mientras ningún refugio tenga todavía una mascota real cargada
+    // (bloqueante #5 de evaluacion-v1.md), se muestra un aviso de "muy
+    // pronto" en vez del mensaje genérico de "sin resultados con estos
+    // filtros" (que daría a entender, por error, que el problema son los
+    // filtros elegidos).
+    let hayMascotasCargadas = true;
+    async function initUbicacionOptions() {
+      const todos = await getPets({});
+      hayMascotasCargadas = todos.length > 0;
+      const depts = Array.from(new Set(todos.map((p) => p.ubicacion).filter(Boolean))).sort((a, b) => a.localeCompare(b, "es"));
+      FILTER_OPTIONS.ubicacion = ["Todos", ...depts];
+    }
     const activeFilters = { tamano: "Todos", sexo: "Todos", ubicacion: "Todos" };
     let isGrid = true; // Grid por defecto (fiel a Figma); el toggle permite volver a la vista en lista.
     let favorites = [];
@@ -278,20 +313,36 @@
     });
 
     async function loadPets() {
+      const list = document.getElementById("pets-list");
+      const empty = document.getElementById("empty-state");
+      const comingSoon = document.getElementById("no-pets-yet");
+
+      // Todavía no hay ninguna mascota real cargada en ningún refugio: se
+      // muestra el aviso de "muy pronto" y se ocultan buscador/filtros (no
+      // tendría sentido filtrar sobre una lista vacía de verdad).
+      if (!hayMascotasCargadas) {
+        document.getElementById("ad-search-wrap").style.display = "none";
+        document.getElementById("ad-filters-row").style.display = "none";
+        list.style.display = "none";
+        empty.style.display = "none";
+        comingSoon.style.display = "block";
+        return;
+      }
+
       const todos = await getPets(activeFilters);
       const texto = currentSearch.trim().toLowerCase();
       const pets = !texto
         ? todos
         : todos.filter((p) => (p.nombre || "").toLowerCase().includes(texto) || (p.descripcion || "").toLowerCase().includes(texto));
       favorites = await getFavorites();
-      const list = document.getElementById("pets-list");
-      const empty = document.getElementById("empty-state");
       empty.style.display = pets.length ? "none" : "block";
-      list.innerHTML = pets.map((p) => `
+      list.innerHTML = pets.map((p) => {
+        const foto = p.fotos && p.fotos[0];
+        return `
         <div class="cp-card" data-pet="${p.id}">
-          <div class="pet-photo ${p.color}">
-            ${petPawIcon()}
-            <span class="pet-photo__tag">Foto de ejemplo</span>
+          <div class="pet-photo ${p.color}" ${foto ? `style="background-image:url('${foto}');background-size:cover;background-position:center;"` : ""}>
+            ${foto ? "" : petPawIcon()}
+            ${foto ? "" : `<span class="pet-photo__tag">Sin foto todavía</span>`}
             <button class="fav-btn ${favorites.includes(p.id) ? "is-fav" : ""}" data-fav="${p.id}" aria-label="Favorito">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12.1 20.3 4.6 13c-2-2-2-5.2 0-7.1 2-2 5.2-2 7.1.2 2-2.2 5.2-2.2 7.1-.2 2 2 2 5.1 0 7.1l-7.1 7.3Z"/></svg>
             </button>
@@ -314,7 +365,8 @@
             </div>
           </div>
         </div>
-      `).join("");
+      `;
+      }).join("");
 
       list.querySelectorAll("[data-fav]").forEach((btn) => {
         btn.addEventListener("click", async (e) => {
@@ -389,6 +441,7 @@
       if (!user) return;
       await renderTopbar();
       await renderBottomNav("adoptame");
+      await initUbicacionOptions();
       renderFilterOptions();
       await loadPets();
     })();

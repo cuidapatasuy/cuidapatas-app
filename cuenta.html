@@ -62,6 +62,14 @@
   .pet-mini__actions .cp-btn { width: auto; padding: 7px 12px; font-size: 11px; }
   .pet-mini__icons { display: flex; gap: 4px; }
   .pet-mini__icons button { background: none; border: none; color: var(--cp-text-secondary); font-size: 13px; }
+
+  .pet-foto-thumb { position: relative; width: 64px; height: 64px; border-radius: 12px; overflow: hidden; background: var(--cp-bg-secondary); flex-shrink: 0; }
+  .pet-foto-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .pet-foto-thumb button {
+    position: absolute; top: 2px; right: 2px; width: 18px; height: 18px; border-radius: 50%;
+    background: rgba(0,0,0,0.6); color: #fff; border: none; font-size: 10px; line-height: 1;
+    display: flex; align-items: center; justify-content: center; padding: 0;
+  }
 </style>
 </head>
 <body>
@@ -155,6 +163,12 @@
         <input class="cp-field" id="pet-edad" placeholder="Edad (ej: 2 años)" style="margin-bottom:10px;" />
         <input class="cp-field" id="pet-raza" placeholder="Raza (opcional)" style="margin-bottom:10px;" />
         <textarea class="cp-textarea" id="pet-caracteristicas" placeholder="Características, medicación, señas particulares..."></textarea>
+        <div style="margin-bottom:10px;">
+          <div class="cp-muted" style="font-size:12px;margin-bottom:6px;">Fotos (hasta 3) — son indispensables si se llega a perder</div>
+          <div id="pet-fotos-grid" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;"></div>
+          <input type="file" accept="image/*" multiple id="pet-foto-input" style="display:none;" />
+          <button type="button" class="cp-btn cp-btn--outline-navy cp-btn--sm" style="width:auto;" id="pet-foto-add-btn">📷 Agregar foto</button>
+        </div>
         <input class="cp-field" id="pet-itag" placeholder="Código de iTag / rastreador (opcional)" style="margin-bottom:6px;" />
         <div class="cp-muted" style="font-size:11px;margin-bottom:10px;">
           Es solo un dato de referencia tuyo (el código que trae el dispositivo): todavía no conectamos rastreadores en tiempo real.
@@ -208,9 +222,48 @@
       getMisMascotas, addMascota, updateMascota, deleteMascota,
       publishLostPet, setPostStatus,
       getBlockedUsers, unblockUser,
+      getCurrentUser, comprimirFoto, subirFotoMascota, borrarFotoMascota,
+      isFirebaseConfigured,
     } from "./js/store.js";
 
     const PET_COLORS = ["coral", "mint", "navy"];
+
+    // Estado del selector de fotos del modal "Agregar/editar mascota".
+    let fotosExistentes = []; // URLs ya guardadas (al editar)
+    let fotosNuevas = [];     // File elegidos ahora, todavía sin subir
+    let fotosQuitadas = [];   // URLs que había y el usuario sacó (se borran de Storage al guardar)
+
+    function renderFotosGrid() {
+      const grid = document.getElementById("pet-fotos-grid");
+      const total = fotosExistentes.length + fotosNuevas.length;
+      const cells = [];
+      fotosExistentes.forEach((url, i) => {
+        cells.push(`<div class="pet-foto-thumb"><img src="${url}" /><button type="button" data-remove-existing="${i}">✕</button></div>`);
+      });
+      fotosNuevas.forEach((file, i) => {
+        cells.push(`<div class="pet-foto-thumb"><img src="${URL.createObjectURL(file)}" /><button type="button" data-remove-new="${i}">✕</button></div>`);
+      });
+      grid.innerHTML = cells.join("");
+      document.getElementById("pet-foto-add-btn").style.display = total >= 3 ? "none" : "inline-flex";
+      grid.querySelectorAll("[data-remove-existing]").forEach((btn) => btn.addEventListener("click", () => {
+        const idx = Number(btn.dataset.removeExisting);
+        fotosQuitadas.push(fotosExistentes[idx]);
+        fotosExistentes.splice(idx, 1);
+        renderFotosGrid();
+      }));
+      grid.querySelectorAll("[data-remove-new]").forEach((btn) => btn.addEventListener("click", () => {
+        fotosNuevas.splice(Number(btn.dataset.removeNew), 1);
+        renderFotosGrid();
+      }));
+    }
+    document.getElementById("pet-foto-add-btn").addEventListener("click", () => document.getElementById("pet-foto-input").click());
+    document.getElementById("pet-foto-input").addEventListener("change", (e) => {
+      const remaining = 3 - (fotosExistentes.length + fotosNuevas.length);
+      const files = Array.from(e.target.files || []).slice(0, Math.max(remaining, 0));
+      fotosNuevas.push(...files);
+      e.target.value = "";
+      renderFotosGrid();
+    });
 
     let paused = false;
 
@@ -249,9 +302,10 @@
         } else {
           actionBtn = `<button class="cp-btn cp-btn--outline-navy" data-publish="${p.id}">Publicar de nuevo</button>`;
         }
+        const foto = p.fotos && p.fotos[0];
         return `
           <div class="pet-mini">
-            <div class="pet-mini__photo ${color}">${petIcon()}</div>
+            <div class="pet-mini__photo ${color}" ${foto ? `style="background-image:url('${foto}');background-size:cover;background-position:center;"` : ""}>${foto ? "" : petIcon()}</div>
             <div class="pet-mini__body">
               <div class="pet-mini__name">${p.nombre} <span class="pet-badge ${estado}">${ESTADO_LABEL[estado]}</span></div>
               <div class="pet-mini__meta">${p.especie}${p.edad ? " · " + p.edad : ""}${p.raza ? " · " + p.raza : ""}</div>
@@ -306,6 +360,11 @@
       document.getElementById("pet-raza").value = pet ? (pet.raza || "") : "";
       document.getElementById("pet-caracteristicas").value = pet ? (pet.caracteristicas || "") : "";
       document.getElementById("pet-itag").value = pet ? (pet.itagId || "") : "";
+
+      fotosExistentes = pet && pet.fotos ? [...pet.fotos] : [];
+      fotosNuevas = [];
+      fotosQuitadas = [];
+      renderFotosGrid();
 
       const locationSection = document.getElementById("pet-location-section");
       const locationInfo = document.getElementById("pet-location-info");
@@ -367,8 +426,33 @@
         itagId: document.getElementById("pet-itag").value.trim(),
       };
       try {
-        if (id) await updateMascota(id, payload);
-        else await addMascota(payload);
+        // Primero se crea/actualiza la mascota con sus datos de texto para
+        // tener su id (si es nueva) — las fotos se suben después a una
+        // carpeta de Storage que usa ese id.
+        let petId = id;
+        if (petId) await updateMascota(petId, payload);
+        else petId = await addMascota(payload);
+
+        let fotosFinal = [...fotosExistentes];
+        if (fotosNuevas.length) {
+          if (isFirebaseConfigured) {
+            const user = await getCurrentUser();
+            for (let i = 0; i < fotosNuevas.length; i++) {
+              submitBtn.textContent = `Subiendo foto ${i + 1}/${fotosNuevas.length}...`;
+              const blob = await comprimirFoto(fotosNuevas[i]);
+              const path = `mascotas/${user.uid}/${petId}/${Date.now()}_${i}.jpg`;
+              fotosFinal.push(await subirFotoMascota(path, blob));
+            }
+          } else {
+            showToast("Las fotos no se guardan en modo vista previa (falta conectar Storage).");
+          }
+        }
+        await updateMascota(petId, { fotos: fotosFinal });
+
+        // Las fotos que se sacaron durante la edición se borran de Storage
+        // recién ahora que ya se guardó todo lo demás con éxito.
+        for (const url of fotosQuitadas) await borrarFotoMascota(url);
+
         showToast(id ? "Mascota actualizada" : "Mascota agregada");
         document.getElementById("pet-modal").classList.remove("is-open");
         loadPets();
