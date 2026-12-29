@@ -22,7 +22,7 @@ service cloud.firestore {
       return request.auth != null;
     }
     function isAdmin() {
-      return isSignedIn() && request.auth.token.email == "silvinabetarte_@outlook.com";
+      return isSignedIn() && request.auth.token.email == "cuidapatasuy@gmail.com";
     }
 
     // Perfil de usuario (datos como "pausado"). Solo el dueño puede leer/escribir el suyo.
