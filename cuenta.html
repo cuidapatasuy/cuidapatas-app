@@ -180,7 +180,7 @@
       <textarea class="cp-textarea" id="publish-descripcion" placeholder="Contanos cuándo y cómo se perdió, qué estaba haciendo, etc."></textarea>
       <div class="cp-modal__actions">
         <button type="button" class="cp-btn cp-btn--outline-navy" id="publish-cancel">Cancelar</button>
-        <button type="button" class="cp-btn cp-btn--coral" id="publish-confirm">Publicar como perdida</button>
+        <button type="button" class="cp-btn cp-btn--coral" id="publish-confirm">Publicar</button>
       </div>
     </div>
   </div>
@@ -243,7 +243,7 @@
         const color = p.color || PET_COLORS[i % PET_COLORS.length];
         let actionBtn = "";
         if (estado === "en_casa") {
-          actionBtn = `<button class="cp-btn cp-btn--coral" data-publish="${p.id}">Publicar perdida</button>`;
+          actionBtn = `<button class="cp-btn cp-btn--coral" data-publish="${p.id}">Publicar</button>`;
         } else if (estado === "perdida") {
           actionBtn = `<button class="cp-btn cp-btn--outline-navy" data-found="${p.id}">Marcar encontrada</button>`;
         } else {
@@ -349,6 +349,14 @@
     });
     document.getElementById("pet-form").addEventListener("submit", async (e) => {
       e.preventDefault();
+      // Evita guardar dos veces si se toca "Guardar" más de una vez mientras
+      // se espera la respuesta de Firestore (sin esto, un doble click o un
+      // toque doble en el celular crea dos mascotas idénticas).
+      const submitBtn = e.target.querySelector("button[type=submit]");
+      if (submitBtn.disabled) return;
+      submitBtn.disabled = true;
+      const originalLabel = submitBtn.textContent;
+      submitBtn.textContent = "Guardando...";
       const id = document.getElementById("pet-id").value;
       const payload = {
         nombre: document.getElementById("pet-nombre").value.trim(),
@@ -358,22 +366,45 @@
         caracteristicas: document.getElementById("pet-caracteristicas").value.trim(),
         itagId: document.getElementById("pet-itag").value.trim(),
       };
-      if (id) await updateMascota(id, payload);
-      else await addMascota(payload);
-      showToast(id ? "Mascota actualizada" : "Mascota agregada");
-      document.getElementById("pet-modal").classList.remove("is-open");
-      loadPets();
+      try {
+        if (id) await updateMascota(id, payload);
+        else await addMascota(payload);
+        showToast(id ? "Mascota actualizada" : "Mascota agregada");
+        document.getElementById("pet-modal").classList.remove("is-open");
+        loadPets();
+      } catch (err) {
+        // Antes esto fallaba en silencio (la ventana se quedaba abierta sin
+        // avisar nada). Mostramos el motivo para poder diagnosticarlo.
+        showToast("No se pudo guardar: " + (err.message || "intentá de nuevo"));
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = originalLabel;
+      }
     });
 
     document.getElementById("publish-cancel").addEventListener("click", () => document.getElementById("publish-modal").classList.remove("is-open"));
-    document.getElementById("publish-confirm").addEventListener("click", async () => {
+    document.getElementById("publish-confirm").addEventListener("click", async (e) => {
+      const btn = e.currentTarget;
+      if (btn.disabled) return; // evita publicar dos veces con un doble toque
       const zona = document.getElementById("publish-zona").value.trim();
       if (!zona) { showToast("Indicá la zona donde se perdió"); return; }
       const descripcion = document.getElementById("publish-descripcion").value.trim();
-      await publishLostPet(currentPublishPetId, { zona, descripcion });
-      document.getElementById("publish-modal").classList.remove("is-open");
-      showToast("¡Publicada en Encuéntrame!");
-      loadPets();
+      btn.disabled = true;
+      const originalLabel = btn.textContent;
+      btn.textContent = "Publicando...";
+      try {
+        await publishLostPet(currentPublishPetId, { zona, descripcion });
+        document.getElementById("publish-modal").classList.remove("is-open");
+        showToast("¡Publicada en Encuéntrame!");
+        loadPets();
+      } catch (err) {
+        // Antes, si esto fallaba (por ejemplo un permiso de Firestore), el
+        // botón se quedaba "sin responder" sin ninguna pista de qué pasó.
+        showToast("No se pudo publicar: " + (err.message || "intentá de nuevo"));
+      } finally {
+        btn.disabled = false;
+        btn.textContent = originalLabel;
+      }
     });
 
     (async () => {
