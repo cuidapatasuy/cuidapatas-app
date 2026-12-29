@@ -20,6 +20,11 @@
   #ef-map { height: 220px; border-radius: var(--cp-radius-card); overflow: hidden; box-shadow: var(--cp-shadow-card); }
   .leaflet-pane, .leaflet-control { z-index: 5 !important; }
 
+  .ef-map-legend { display: flex; flex-wrap: wrap; gap: 10px; font-size: 11px; color: var(--cp-text-secondary); padding: 2px 2px 0; }
+  .ef-map-legend span { display: flex; align-items: center; gap: 4px; }
+  .ef-map-legend i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+  .map-popup-link { background: none; border: none; color: var(--cp-navy); font-weight: 700; font-size: 12px; text-decoration: underline; padding: 4px 0 0; cursor: pointer; }
+
   .ef-publish-banner {
     display: flex; align-items: center; gap: 12px;
     background: var(--cp-accent-coral-30); border-radius: var(--cp-radius-card); padding: 14px 16px;
@@ -97,6 +102,12 @@
       </div>
 
       <div id="ef-map"></div>
+      <div class="ef-map-legend" id="ef-map-legend">
+        <span><i style="background:#EF7657"></i>Perdida hace &lt; 1 semana</span>
+        <span><i style="background:#4B9FEA"></i>Hace &gt; 1 semana</span>
+        <span><i style="background:#FF5963"></i>Hace &gt; 1 mes</span>
+        <span><i style="background:#249689"></i>Encontrada</span>
+      </div>
 
       <div id="ef-list" style="display:flex;flex-direction:column;gap:14px;"></div>
       <div class="cp-empty" id="ef-empty" style="display:none;">No hay casos para mostrar por ahora.</div>
@@ -170,6 +181,18 @@
     let currentReportPostId = null;
     let currentPosts = [];
 
+    // Color del pin según hace cuánto se perdió, para poder ver de un
+    // vistazo las zonas donde más mascotas se pierden (y hace cuánto).
+    function colorForPost(post) {
+      if (post.estado !== "perdida") return "#249689"; // encontrada
+      const fecha = post.fecha && typeof post.fecha.toDate === "function" ? post.fecha.toDate() : new Date(post.fecha);
+      const dias = (Date.now() - fecha.getTime()) / (1000 * 60 * 60 * 24);
+      if (!isFinite(dias) || dias < 0) return "#EF7657";
+      if (dias > 30) return "#FF5963"; // más de un mes
+      if (dias > 7) return "#4B9FEA"; // más de una semana
+      return "#EF7657"; // menos de una semana
+    }
+
     function formatFecha(value) {
       try {
         const d = value && typeof value.toDate === "function" ? value.toDate() : new Date(value);
@@ -218,11 +241,21 @@
             radius: 9,
             color: "#fff",
             weight: 2,
-            fillColor: post.estado === "perdida" ? "#EF7657" : "#249689",
+            fillColor: colorForPost(post),
             fillOpacity: 0.95,
           }).addTo(markersLayer);
           const sinActualizaciones = !(post.historialUbicaciones || []).length;
-          marker.bindPopup(`<strong>${post.nombreMascota}</strong><br>${post.zona || ""}${sinActualizaciones ? "<br><em>Última ubicación registrada</em>" : ""}`);
+          marker.bindPopup(`
+            <strong>${post.nombreMascota}</strong><br>${post.zona || ""}${sinActualizaciones ? "<br><em>Última ubicación registrada</em>" : ""}
+            <br><button type="button" class="map-popup-link" data-detail="${post.id}">Ver ficha completa →</button>
+          `);
+          marker.on("popupopen", (e) => {
+            const btn = e.popup.getElement().querySelector("[data-detail]");
+            if (btn) btn.addEventListener("click", () => {
+              map.closePopup();
+              openDetailModal(post.id);
+            });
+          });
           (post.historialUbicaciones || []).forEach((h) => {
             L.circleMarker([h.lat, h.lng], { radius: 6, color: "#fff", weight: 2, fillColor: "#F9CF58", fillOpacity: 0.9 })
               .bindPopup(`<strong>Posible avistamiento de ${post.nombreMascota}</strong>${h.comentario ? "<br>" + h.comentario : ""}`)
