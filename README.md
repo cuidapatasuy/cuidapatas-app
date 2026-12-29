@@ -84,6 +84,20 @@ Si no hay ninguna promoción activa cargada, el carrusel de Home muestra
 automáticamente una serie de tips de cuidado de perros y gatos (contenido
 ya preparado, pensado para que el carrusel nunca se vea vacío).
 
+Desde el mismo panel también podés gestionar el **directorio de
+veterinarias** y el **mapa de parques y espacios pet-friendly** (pestañas
+"Veterinarias" y "Espacios"): agregar, corregir o borrar lugares sin tocar
+código. Las dos páginas (`veterinarias.html` y `parques.html`) se abren
+desde Home, tocando "Veterinarias Cercanas" o "Parques y Espacios" en la
+lista de servicios. Vienen con un listado inicial real (no inventado),
+relevado de directorios públicos de Uruguay (veterinarias en Montevideo,
+Maldonado, Tacuarembó, Salto, Paysandú, Rivera, Artigas, Cerro Largo y
+Treinta y Tres; parques y playas pet-friendly en Montevideo, Maldonado y
+Rocha) — todavía no cubre los 19 departamentos, así que convine ampliarlo
+de a poco desde el panel a medida que confirmes más lugares. Las
+coordenadas de los parques/playas son aproximadas (el centro de la zona,
+no un pin exacto) y se pueden afinar desde el mismo panel.
+
 ## 5. Qué falta (a propósito, por ahora)
 
 - **Chat interno de Encuéntrame**: todavía no está — el mapa, publicar/
@@ -115,6 +129,8 @@ home.html          → Inicio (promociones/tips + servicios, editable desde admi
 admin.html         → Panel de administración (solo para tu cuenta)
 adoptame.html      → Adoptame
 encontrame.html    → Encuéntrame (feed + mapa + reportar)
+veterinarias.html  → Directorio de veterinarias, filtrable por departamento
+parques.html       → Mapa de parques/playas pet-friendly (pin con huella dorada)
 cuenta.html        → Cuenta / perfil / Mis mascotas
 privacy.html       → Política de privacidad (borrador)
 terms.html         → Términos y condiciones (borrador)

@@ -69,9 +69,11 @@
       <h1 class="cp-h1" style="margin-top:0;">Panel de administración</h1>
       <p class="cp-muted" id="storage-note"></p>
 
-      <div class="tabs">
+      <div class="tabs" style="flex-wrap:wrap;">
         <button class="tab-btn is-active" data-tab="promos">Promociones</button>
         <button class="tab-btn" data-tab="servicios">Servicios</button>
+        <button class="tab-btn" data-tab="vets">Veterinarias</button>
+        <button class="tab-btn" data-tab="espacios">Espacios</button>
       </div>
 
       <!-- Promociones -->
@@ -123,6 +125,56 @@
         </form>
         <div id="svc-list" style="display:flex;flex-direction:column;gap:10px;"></div>
       </div>
+
+      <!-- Veterinarias -->
+      <div class="admin-panel" id="panel-vets">
+        <p class="cp-muted" style="margin:0;">Directorio que se muestra en la página "Veterinarias" (Home → Veterinarias Cercanas). Es un listado inicial relevado de fuentes públicas: agregá, corregí o borrá lo que haga falta.</p>
+        <form class="admin-form" id="vet-form">
+          <div class="admin-form__title" id="vet-form-title">Nueva veterinaria</div>
+          <input type="hidden" id="vet-id" />
+          <input class="cp-field" id="vet-nombre" placeholder="Nombre de la veterinaria" required />
+          <select class="cp-field" id="vet-departamento" required></select>
+          <input class="cp-field" id="vet-direccion" placeholder="Dirección (calle y número)" />
+          <div class="form-row">
+            <input class="cp-field" id="vet-telefono" placeholder="Teléfono" />
+            <input class="cp-field" id="vet-sitioweb" placeholder="Sitio web (opcional)" />
+          </div>
+          <input class="cp-field" id="vet-horario" placeholder="Horario (opcional)" />
+          <div class="form-row">
+            <button type="submit" class="cp-btn cp-btn--navy">Guardar</button>
+            <button type="button" class="cp-btn cp-btn--outline-navy" id="vet-cancel" style="display:none;">Cancelar edición</button>
+          </div>
+        </form>
+        <div id="vet-list" style="display:flex;flex-direction:column;gap:10px;"></div>
+      </div>
+
+      <!-- Espacios pet-friendly -->
+      <div class="admin-panel" id="panel-espacios">
+        <p class="cp-muted" style="margin:0;">Parques, plazas y playas pet-friendly que se muestran en el mapa de "Parques y Espacios" (Home → Parques y Espacios). Las coordenadas ubican el pin dorado en el mapa.</p>
+        <form class="admin-form" id="es-form">
+          <div class="admin-form__title" id="es-form-title">Nuevo espacio</div>
+          <input type="hidden" id="es-id" />
+          <input class="cp-field" id="es-nombre" placeholder="Nombre del lugar" required />
+          <div class="form-row">
+            <select class="cp-field" id="es-tipo">
+              <option value="parque">Tipo: parque</option>
+              <option value="playa">Tipo: playa</option>
+            </select>
+            <select class="cp-field" id="es-departamento" required></select>
+          </div>
+          <input class="cp-field" id="es-zona" placeholder="Zona / referencia (ej: Barrio Parque Rodó)" />
+          <div class="form-row">
+            <input class="cp-field" id="es-lat" type="number" step="any" placeholder="Latitud (ej: -34.9113)" />
+            <input class="cp-field" id="es-lng" type="number" step="any" placeholder="Longitud (ej: -56.1627)" />
+          </div>
+          <input class="cp-field" id="es-descripcion" placeholder="Descripción breve (opcional)" />
+          <div class="form-row">
+            <button type="submit" class="cp-btn cp-btn--navy">Guardar</button>
+            <button type="button" class="cp-btn cp-btn--outline-navy" id="es-cancel" style="display:none;">Cancelar edición</button>
+          </div>
+        </form>
+        <div id="es-list" style="display:flex;flex-direction:column;gap:10px;"></div>
+      </div>
     </div>
   </div>
 
@@ -133,7 +185,15 @@
       isAdmin, isFirebaseConfigured,
       getAllCampaigns, addCampaign, updateCampaign, deleteCampaign,
       getAllServices, addService, updateService, deleteService,
+      getVeterinarias, addVeterinaria, updateVeterinaria, deleteVeterinaria,
+      getEspacios, addEspacio, updateEspacio, deleteEspacio,
     } from "./js/store.js";
+
+    const DEPARTAMENTOS = [
+      "Montevideo", "Canelones", "Maldonado", "Colonia", "San José", "Florida",
+      "Lavalleja", "Rocha", "Treinta y Tres", "Cerro Largo", "Durazno", "Flores",
+      "Soriano", "Río Negro", "Paysandú", "Salto", "Artigas", "Rivera", "Tacuarembó",
+    ];
 
     (async () => {
       const user = await requireAuth();
@@ -282,8 +342,144 @@
         loadServices();
       });
 
+      // ---------- Veterinarias ----------
+      const vetDeptSelect = document.getElementById("vet-departamento");
+      vetDeptSelect.innerHTML = DEPARTAMENTOS.map((d) => `<option value="${d}">${d}</option>`).join("");
+
+      async function loadVets() {
+        const vets = await getVeterinarias();
+        const list = document.getElementById("vet-list");
+        list.innerHTML = vets.length ? vets.map((v) => `
+          <div class="item-row">
+            <div class="item-row__body">
+              <div class="item-row__title">${v.nombre}</div>
+              <div class="item-row__subtitle">${v.departamento}${v.direccion ? " — " + v.direccion : ""}</div>
+            </div>
+            <div class="item-row__actions">
+              <button class="icon-btn" data-edit-vet="${v.id}" title="Editar">✏️</button>
+              <button class="icon-btn" data-del-vet="${v.id}" title="Eliminar">🗑️</button>
+            </div>
+          </div>
+        `).join("") : `<p class="cp-muted">No hay veterinarias cargadas.</p>`;
+
+        list.querySelectorAll("[data-edit-vet]").forEach((btn) => btn.addEventListener("click", () => {
+          const v = vets.find((x) => x.id === btn.dataset.editVet);
+          document.getElementById("vet-id").value = v.id;
+          document.getElementById("vet-nombre").value = v.nombre || "";
+          document.getElementById("vet-departamento").value = v.departamento || "Montevideo";
+          document.getElementById("vet-direccion").value = v.direccion || "";
+          document.getElementById("vet-telefono").value = v.telefono || "";
+          document.getElementById("vet-sitioweb").value = v.sitioWeb || "";
+          document.getElementById("vet-horario").value = v.horario || "";
+          document.getElementById("vet-form-title").textContent = "Editar veterinaria";
+          document.getElementById("vet-cancel").style.display = "block";
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }));
+        list.querySelectorAll("[data-del-vet]").forEach((btn) => btn.addEventListener("click", async () => {
+          if (!confirm("¿Eliminar esta veterinaria?")) return;
+          await deleteVeterinaria(btn.dataset.delVet);
+          showToast("Veterinaria eliminada");
+          loadVets();
+        }));
+      }
+
+      function resetVetForm() {
+        document.getElementById("vet-form").reset();
+        document.getElementById("vet-id").value = "";
+        document.getElementById("vet-form-title").textContent = "Nueva veterinaria";
+        document.getElementById("vet-cancel").style.display = "none";
+      }
+      document.getElementById("vet-cancel").addEventListener("click", resetVetForm);
+      document.getElementById("vet-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const id = document.getElementById("vet-id").value;
+        const payload = {
+          nombre: document.getElementById("vet-nombre").value.trim(),
+          departamento: document.getElementById("vet-departamento").value,
+          direccion: document.getElementById("vet-direccion").value.trim(),
+          telefono: document.getElementById("vet-telefono").value.trim(),
+          sitioWeb: document.getElementById("vet-sitioweb").value.trim(),
+          horario: document.getElementById("vet-horario").value.trim(),
+        };
+        if (id) await updateVeterinaria(id, payload);
+        else await addVeterinaria(payload);
+        showToast(id ? "Veterinaria actualizada" : "Veterinaria creada");
+        resetVetForm();
+        loadVets();
+      });
+
+      // ---------- Espacios pet-friendly ----------
+      const esDeptSelect = document.getElementById("es-departamento");
+      esDeptSelect.innerHTML = DEPARTAMENTOS.map((d) => `<option value="${d}">${d}</option>`).join("");
+
+      async function loadEspacios() {
+        const espacios = await getEspacios();
+        const list = document.getElementById("es-list");
+        list.innerHTML = espacios.length ? espacios.map((es) => `
+          <div class="item-row">
+            <div class="item-row__body">
+              <div class="item-row__title">${es.nombre} <span class="cp-muted" style="font-weight:500;">(${es.tipo})</span></div>
+              <div class="item-row__subtitle">${es.departamento}${es.zona ? " — " + es.zona : ""}</div>
+            </div>
+            <div class="item-row__actions">
+              <button class="icon-btn" data-edit-es="${es.id}" title="Editar">✏️</button>
+              <button class="icon-btn" data-del-es="${es.id}" title="Eliminar">🗑️</button>
+            </div>
+          </div>
+        `).join("") : `<p class="cp-muted">No hay espacios cargados.</p>`;
+
+        list.querySelectorAll("[data-edit-es]").forEach((btn) => btn.addEventListener("click", () => {
+          const es = espacios.find((x) => x.id === btn.dataset.editEs);
+          document.getElementById("es-id").value = es.id;
+          document.getElementById("es-nombre").value = es.nombre || "";
+          document.getElementById("es-tipo").value = es.tipo || "parque";
+          document.getElementById("es-departamento").value = es.departamento || "Montevideo";
+          document.getElementById("es-zona").value = es.zona || "";
+          document.getElementById("es-lat").value = es.lat ?? "";
+          document.getElementById("es-lng").value = es.lng ?? "";
+          document.getElementById("es-descripcion").value = es.descripcion || "";
+          document.getElementById("es-form-title").textContent = "Editar espacio";
+          document.getElementById("es-cancel").style.display = "block";
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }));
+        list.querySelectorAll("[data-del-es]").forEach((btn) => btn.addEventListener("click", async () => {
+          if (!confirm("¿Eliminar este espacio?")) return;
+          await deleteEspacio(btn.dataset.delEs);
+          showToast("Espacio eliminado");
+          loadEspacios();
+        }));
+      }
+
+      function resetEsForm() {
+        document.getElementById("es-form").reset();
+        document.getElementById("es-id").value = "";
+        document.getElementById("es-form-title").textContent = "Nuevo espacio";
+        document.getElementById("es-cancel").style.display = "none";
+      }
+      document.getElementById("es-cancel").addEventListener("click", resetEsForm);
+      document.getElementById("es-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const id = document.getElementById("es-id").value;
+        const payload = {
+          nombre: document.getElementById("es-nombre").value.trim(),
+          tipo: document.getElementById("es-tipo").value,
+          departamento: document.getElementById("es-departamento").value,
+          zona: document.getElementById("es-zona").value.trim(),
+          lat: Number(document.getElementById("es-lat").value) || null,
+          lng: Number(document.getElementById("es-lng").value) || null,
+          descripcion: document.getElementById("es-descripcion").value.trim(),
+        };
+        if (id) await updateEspacio(id, payload);
+        else await addEspacio(payload);
+        showToast(id ? "Espacio actualizado" : "Espacio creado");
+        resetEsForm();
+        loadEspacios();
+      });
+
       loadPromos();
       loadServices();
+      loadVets();
+      loadEspacios();
     })();
   </script>
   <script type="module" src="js/pwa.js"></script>

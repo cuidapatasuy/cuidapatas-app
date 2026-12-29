@@ -44,7 +44,17 @@
   .ef-gcard__report { background: none; border: none; color: var(--cp-text-secondary); font-size: 10px; text-decoration: underline; padding: 2px 12px 10px; align-self: flex-start; }
 
   #ef-map { height: 220px; border-radius: var(--cp-radius-card); overflow: hidden; box-shadow: var(--cp-shadow-card); }
-  .leaflet-pane, .leaflet-control { z-index: 5 !important; }
+  /* Solo acotamos el z-index de los controles (zoom/atribución) para que
+     nunca floten por encima de un modal abierto; las "panes" internas de
+     Leaflet (tiles, marcadores, popups) se dejan con su propio orden, si no
+     los popups/marcadores pueden verse mal apilados. */
+  .leaflet-top, .leaflet-bottom { z-index: 20 !important; }
+  .leaflet-control-attribution {
+    font-size: 9px !important;
+    background: rgba(255,255,255,0.75) !important;
+    padding: 0 4px !important;
+    line-height: 14px !important;
+  }
 
   .ef-map-legend { display: flex; flex-wrap: wrap; gap: 10px; font-size: 11px; color: var(--cp-text-secondary); padding: 2px 2px 0; }
   .ef-map-legend span { display: flex; align-items: center; gap: 4px; }
@@ -292,6 +302,7 @@
           attribution: "&copy; OpenStreetMap",
           maxZoom: 18,
         }).addTo(map);
+        map.attributionControl.setPrefix(false); // saca el link "Leaflet" autopromocional
         markersLayer = L.layerGroup().addTo(map);
         mapReady = true;
       } catch (err) {
@@ -525,6 +536,7 @@
           if (!stepMapReady) {
             stepMap = L.map("step-map", { zoomControl: false }).setView([update.lat, update.lng], 15);
             L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "&copy; OpenStreetMap", maxZoom: 18 }).addTo(stepMap);
+            stepMap.attributionControl.setPrefix(false);
             stepMapReady = true;
           } else {
             stepMap.eachLayer((l) => { if (l instanceof L.Marker) stepMap.removeLayer(l); });
@@ -581,6 +593,7 @@
           attribution: "&copy; OpenStreetMap",
           maxZoom: 18,
         }).addTo(sightingMap);
+        sightingMap.attributionControl.setPrefix(false);
         sightingMap.on("click", (e) => {
           selectSightingLocation(e.latlng.lat, e.latlng.lng, "");
         });

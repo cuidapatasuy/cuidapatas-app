@@ -68,5 +68,17 @@ service cloud.firestore {
       allow read: if isSignedIn();
       allow write: if isAdmin();
     }
+
+    // Directorio de veterinarias y mapa de espacios pet-friendly: los ve
+    // cualquier usuario logueado, pero sólo la fundadora los puede
+    // crear/editar/borrar desde admin.html.
+    match /veterinarias/{id} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+    match /espacios/{id} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
   }
 }

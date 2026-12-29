@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="es-UY">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>CuidaPatas — Veterinarias</title>
+<link rel="manifest" href="manifest.json" />
+<meta name="theme-color" content="#28415F" />
+<link rel="icon" href="icons/favicon.png" />
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<link rel="stylesheet" href="css/tokens.css" />
+<link rel="stylesheet" href="css/components.css" />
+<style>
+  .dept-row { display: flex; gap: 8px; overflow-x: auto; padding: 14px 16px 4px; -webkit-overflow-scrolling: touch; }
+  .dept-row::-webkit-scrollbar { display: none; }
+  .dept-row .cp-pill { flex-shrink: 0; border: none; }
+
+  .vet-list { display: flex; flex-direction: column; gap: 12px; padding: 10px 16px 24px; }
+  .vet-card { background: var(--cp-bg-primary); border-radius: var(--cp-radius-card); box-shadow: var(--cp-shadow-card); padding: 16px; }
+  .vet-card__header { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+  .vet-card__name { font-weight: 800; font-size: 16px; color: var(--cp-text-primary); }
+  .vet-card__dept { font-size: 11px; font-weight: 700; color: var(--cp-navy); background: var(--cp-mint-tint); padding: 4px 10px; border-radius: var(--cp-radius-pill); white-space: nowrap; flex-shrink: 0; }
+  .vet-card__row { display: flex; align-items: flex-start; gap: 8px; font-size: 13.5px; color: var(--cp-text-secondary); margin-top: 4px; line-height: 1.4; }
+  .vet-card__row a { color: var(--cp-navy); font-weight: 600; text-decoration: none; }
+  .vet-card__actions { display: flex; gap: 8px; margin-top: 12px; }
+  .vet-card__actions .cp-btn { width: auto; flex: 1; }
+  .vet-empty { text-align: center; padding: 60px 24px; color: var(--cp-text-secondary); }
+  .vet-note { font-size: 12px; color: var(--cp-text-secondary); padding: 0 16px 4px; }
+</style>
+</head>
+<body>
+  <div class="cp-app">
+    <div class="cp-topbar">
+      <a href="home.html" style="display:flex;align-items:center;" aria-label="Volver">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>
+      </a>
+      <div class="cp-topbar__logo"><span style="color:var(--cp-navy)">Veterina</span><span style="color:var(--cp-coral)">rias</span></div>
+      <div style="width:22px;"></div>
+    </div>
+
+    <div class="cp-content" style="padding-bottom:24px;">
+      <div class="cp-search" style="margin:14px 16px 0;">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+        <input type="text" id="vet-search" placeholder="Busca por nombre o dirección" />
+      </div>
+      <div class="dept-row" id="dept-row"></div>
+      <p class="vet-note" id="vet-count"></p>
+      <div class="vet-list" id="vet-list"></div>
+      <div class="vet-empty" id="vet-empty" style="display:none;">
+        <div style="font-size:36px;">🐾</div>
+        <p class="cp-muted">No encontramos veterinarias para este filtro todavía.</p>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { requireAuth } from "./js/auth-guard.js";
+    import { getVeterinarias } from "./js/store.js";
+
+    (async () => {
+      const user = await requireAuth();
+      if (!user) return;
+
+      let allVets = await getVeterinarias();
+      let currentDept = "Todos";
+      let currentSearch = "";
+
+      const departamentos = ["Todos", ...new Set(allVets.map((v) => v.departamento).filter(Boolean))];
+
+      function renderDeptRow() {
+        const row = document.getElementById("dept-row");
+        row.innerHTML = departamentos.map((d) => `
+          <button class="cp-pill ${d === currentDept ? "is-active" : ""}" data-dept="${d}">${d}</button>
+        `).join("");
+        row.querySelectorAll("[data-dept]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            currentDept = btn.dataset.dept;
+            renderDeptRow();
+            renderList();
+          });
+        });
+      }
+
+      function mapsLink(v) {
+        const q = encodeURIComponent(`${v.nombre}, ${v.direccion || ""}, ${v.departamento || ""}, Uruguay`);
+        return `https://www.google.com/maps/search/?api=1&query=${q}`;
+      }
+
+      function renderList() {
+        const texto = currentSearch.trim().toLowerCase();
+        const filtered = allVets.filter((v) => {
+          const matchDept = currentDept === "Todos" || v.departamento === currentDept;
+          const matchTexto = !texto
+            || (v.nombre || "").toLowerCase().includes(texto)
+            || (v.direccion || "").toLowerCase().includes(texto);
+          return matchDept && matchTexto;
+        });
+
+        document.getElementById("vet-count").textContent =
+          `${filtered.length} veterinaria${filtered.length === 1 ? "" : "s"}${currentDept !== "Todos" ? ` en ${currentDept}` : " en Uruguay"}`;
+        document.getElementById("vet-empty").style.display = filtered.length ? "none" : "block";
+
+        document.getElementById("vet-list").innerHTML = filtered.map((v) => `
+          <div class="vet-card">
+            <div class="vet-card__header">
+              <div class="vet-card__name">${v.nombre}</div>
+              <div class="vet-card__dept">${v.departamento || ""}</div>
+            </div>
+            ${v.direccion ? `<div class="vet-card__row">📍 ${v.direccion}</div>` : ""}
+            ${v.telefono ? `<div class="vet-card__row">📞 <a href="tel:${v.telefono.replace(/\s/g, "")}">${v.telefono}</a></div>` : ""}
+            ${v.sitioWeb ? `<div class="vet-card__row">🌐 <a href="${v.sitioWeb}" target="_blank" rel="noopener">Sitio web</a></div>` : ""}
+            ${v.horario ? `<div class="vet-card__row">🕐 ${v.horario}</div>` : ""}
+            <div class="vet-card__actions">
+              <a class="cp-btn cp-btn--outline-navy cp-btn--sm" href="${mapsLink(v)}" target="_blank" rel="noopener">Cómo llegar</a>
+              ${v.telefono ? `<a class="cp-btn cp-btn--mint cp-btn--sm" href="tel:${v.telefono.replace(/\s/g, "")}">Llamar</a>` : ""}
+            </div>
+          </div>
+        `).join("");
+      }
+
+      let searchTimer;
+      document.getElementById("vet-search").addEventListener("input", (e) => {
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(() => {
+          currentSearch = e.target.value;
+          renderList();
+        }, 200);
+      });
+
+      renderDeptRow();
+      renderList();
+    })();
+  </script>
+  <script type="module" src="js/pwa.js"></script>
+</body>
+</html>

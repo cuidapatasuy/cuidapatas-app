@@ -163,8 +163,13 @@
             <svg class="cp-row__chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>
           </button>`;
       }).join("");
-      list.querySelectorAll(".cp-row").forEach((row) => {
-        row.addEventListener("click", () => showToast(`${row.dataset.svc}: próximamente`));
+      const SERVICE_LINKS = { vet: "veterinarias.html", park: "parques.html" };
+      list.querySelectorAll(".cp-row").forEach((row, i) => {
+        const href = SERVICE_LINKS[services[i]?.icono];
+        row.addEventListener("click", () => {
+          if (href) window.location.href = href;
+          else showToast(`${row.dataset.svc}: próximamente`);
+        });
       });
     })();
   </script>
