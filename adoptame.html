@@ -306,7 +306,11 @@
                 Contactar Refugio
               </button>
               <button class="cp-btn cp-btn--outline-navy" data-caract="${p.id}">Características</button>
-              <button class="cp-btn cp-btn--coral" data-collab="${p.id}">Colaborar con refugio</button>
+              <!-- "Colaborar con refugio" oculto a propósito (bloqueante #2 de
+                   evaluacion-v1.md): el modal todavía muestra datos bancarios
+                   de ejemplo, no de un refugio real. Se reactiva volviendo a
+                   agregar este botón en cuanto haya al menos un refugio real
+                   con sus datos bancarios cargados. -->
             </div>
           </div>
         </div>
