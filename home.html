@@ -60,6 +60,13 @@
   .svc-icon--groom { background: #FBE2EA; color: #C94F79; }
   .svc-icon--park { background: var(--cp-accent-mint-30); color: #3f8a6c; }
   .svc-icon--otro { background: var(--cp-alternate); color: var(--cp-text-secondary); }
+  .svc-icon--ai { background: var(--cp-accent-navy-30); color: var(--cp-navy); }
+
+  .ai-check-intro { display: flex; align-items: flex-start; gap: 10px; }
+  .ai-check-intro__icon { flex-shrink: 0; color: var(--cp-warning); margin-top: 1px; }
+  .ai-check-bullets { margin: 12px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+  .ai-check-bullets li { display: flex; gap: 8px; font-size: 13px; color: var(--cp-text-secondary); line-height: 1.4; }
+  .ai-check-bullets li span:first-child { flex-shrink: 0; }
 
   .admin-banner {
     display: flex; align-items: center; gap: 10px;
@@ -93,12 +100,47 @@
       </div>
 
       <div>
+        <div class="section-title">Prevención</div>
+        <div class="services-list">
+          <button class="cp-row" style="text-align:left;border:none;" id="ai-check-row">
+            <div class="cp-row__icon svc-icon--ai"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 4 6v5c0 5 3.5 8.5 8 10 4.5-1.5 8-5 8-10V6l-8-3Z"/><path d="m9.5 12 1.8 1.8L15 10"/></svg></div>
+            <div class="cp-row__text"><div class="cp-row__title">AI Check - Análisis Preventivo</div><div class="cp-row__subtitle">Analizá una foto de tu mascota en busca de señales a consultar con un veterinario</div></div>
+            <svg class="cp-row__chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div>
         <div class="section-title">Otros servicios y descuentos</div>
         <div class="services-list" id="services-list"></div>
       </div>
     </div>
 
     <div id="cp-nav"></div>
+  </div>
+
+  <!-- Modal: disclaimer de AI Check (obligatorio antes de usar el análisis) -->
+  <div class="cp-modal-overlay" id="ai-check-modal">
+    <div class="cp-modal">
+      <div class="ai-check-intro">
+        <div class="ai-check-intro__icon">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.3 3.9 2.6 17a1.8 1.8 0 0 0 1.5 2.7h15.8a1.8 1.8 0 0 0 1.5-2.7L13.7 3.9a1.8 1.8 0 0 0-3.4 0Z"/><path d="M12 9v4M12 16.5h.01"/></svg>
+        </div>
+        <div>
+          <div class="cp-modal__title" style="margin-bottom:6px;">AI Check - Análisis Preventivo</div>
+        </div>
+      </div>
+      <div class="cp-banner" style="margin:12px 0 0;">
+        <b>IMPORTANTE:</b> CuidaPatas no sustituye una visita veterinaria. Este análisis utiliza IA para detectar patrones anómalos que requieren atención profesional.
+      </div>
+      <ul class="ai-check-bullets">
+        <li><span>🔍</span><span>Puede detectar irregularidades en ojos, piel y otros aspectos visibles de tu mascota.</span></li>
+        <li><span>🩺</span><span>Siempre consultá con un veterinario profesional ante cualquier duda sobre la salud de tu mascota.</span></li>
+      </ul>
+      <div class="cp-modal__actions" style="margin-top:16px;">
+        <button type="button" class="cp-btn cp-btn--navy" id="ai-check-entendido">Entendido</button>
+      </div>
+    </div>
   </div>
 
   <script type="module">
@@ -170,6 +212,14 @@
           if (href) window.location.href = href;
           else showToast(`${row.dataset.svc}: próximamente`);
         });
+      });
+
+      // ---- AI Check: siempre se muestra el disclaimer antes de usarlo ----
+      document.getElementById("ai-check-row").addEventListener("click", () => {
+        document.getElementById("ai-check-modal").classList.add("is-open");
+      });
+      document.getElementById("ai-check-entendido").addEventListener("click", () => {
+        window.location.href = "ai-check.html";
       });
     })();
   </script>

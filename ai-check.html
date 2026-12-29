@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="es-UY">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>CuidaPatas — AI Check</title>
+<link rel="manifest" href="manifest.json" />
+<meta name="theme-color" content="#28415F" />
+<link rel="icon" href="icons/favicon.png" />
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<link rel="stylesheet" href="css/tokens.css" />
+<link rel="stylesheet" href="css/components.css" />
+<style>
+  .section-card-title { font-size: 15px; font-weight: 700; margin-bottom: 10px; }
+
+  .ai-photo-picker {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 8px; border: 2px dashed var(--cp-alternate); border-radius: var(--cp-radius-card);
+    padding: 28px 16px; cursor: pointer; color: var(--cp-text-secondary); text-align: center;
+  }
+  .ai-photo-picker svg { color: var(--cp-navy); }
+  .ai-photo-preview-wrap { position: relative; }
+  .ai-photo-preview { width: 100%; max-height: 260px; object-fit: cover; border-radius: var(--cp-radius-card); display: block; }
+  .ai-photo-change { position: absolute; bottom: 10px; right: 10px; }
+
+  .ai-result-card { display: flex; flex-direction: column; gap: 12px; }
+  .ai-result-text { font-size: 14px; color: var(--cp-text-primary); line-height: 1.5; white-space: pre-line; }
+  .ai-loading { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--cp-text-secondary); padding: 6px 2px; }
+  .ai-spinner { width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid var(--cp-alternate); border-top-color: var(--cp-navy); animation: ai-spin 0.8s linear infinite; flex-shrink: 0; }
+  @keyframes ai-spin { to { transform: rotate(360deg); } }
+  .ai-demo-tag { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px; color: var(--cp-coral); }
+</style>
+</head>
+<body>
+  <div class="cp-app">
+    <div class="cp-topbar">
+      <a href="home.html" style="display:flex;align-items:center;" aria-label="Volver">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>
+      </a>
+      <div class="cp-topbar__logo"><span style="color:var(--cp-navy)">AI</span> <span style="color:var(--cp-coral)">Check</span></div>
+      <div style="width:22px;"></div>
+    </div>
+
+    <div class="cp-content" style="padding-bottom:24px;">
+      <div class="cp-banner" style="margin:0;">
+        <b>IMPORTANTE:</b> CuidaPatas no sustituye una visita veterinaria. Este análisis utiliza IA para detectar patrones anómalos que requieren atención profesional — siempre consultá con un veterinario ante cualquier duda.
+      </div>
+
+      <div class="section-card">
+        <div class="section-card-title">¿A qué mascota le sacaste la foto?</div>
+        <select class="cp-field" id="ai-pet-select" style="margin-bottom:0;">
+          <option value="">Prefiero no decirlo</option>
+        </select>
+      </div>
+
+      <div class="section-card">
+        <div class="section-card-title">Foto</div>
+        <div id="ai-photo-area">
+          <label class="ai-photo-picker" id="ai-photo-label" for="ai-photo-input">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h3l2-2h6l2 2h3v12H4V7Z"/><circle cx="12" cy="13" r="3.5"/></svg>
+            <div style="font-weight:700;">Tomar o subir una foto</div>
+            <div style="font-size:12px;">Buena luz, bien enfocada y de cerca ayuda a que el análisis sea más útil</div>
+          </label>
+          <input type="file" accept="image/*" capture="environment" id="ai-photo-input" style="display:none;" />
+        </div>
+      </div>
+
+      <button type="button" class="cp-btn cp-btn--navy" id="ai-analyze-btn" disabled>Analizar foto</button>
+
+      <div id="ai-result-section" style="display:none;"></div>
+    </div>
+
+    <div id="cp-nav"></div>
+  </div>
+
+  <script type="module">
+    import { requireAuth } from "./js/auth-guard.js";
+    import { renderBottomNav, showToast } from "./js/ui.js";
+    import { getMisMascotas, analizarFotoMascota } from "./js/store.js";
+
+    let selectedPhotoDataUrl = null;
+
+    // Reduce la foto a un tamaño razonable antes de mandarla (más rápido
+    // de subir y más barato de analizar), manteniendo buena calidad visual.
+    function resizeImage(file, maxSize = 1024) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error("No pudimos leer la imagen"));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error("No pudimos leer la imagen"));
+          img.onload = () => {
+            let { width, height } = img;
+            if (width > maxSize || height > maxSize) {
+              const ratio = Math.min(maxSize / width, maxSize / height);
+              width = Math.round(width * ratio);
+              height = Math.round(height * ratio);
+            }
+            const canvas = document.createElement("canvas");
+            canvas.width = width;
+            canvas.height = height;
+            canvas.getContext("2d").drawImage(img, 0, 0, width, height);
+            resolve(canvas.toDataURL("image/jpeg", 0.85));
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function renderPhotoPreview(dataUrl) {
+      document.getElementById("ai-photo-area").innerHTML = `
+        <div class="ai-photo-preview-wrap">
+          <img class="ai-photo-preview" src="${dataUrl}" alt="Foto de tu mascota" />
+          <button type="button" class="cp-btn cp-btn--outline-navy cp-btn--sm ai-photo-change" style="width:auto;background:#fff;" id="ai-photo-change-btn">Cambiar foto</button>
+        </div>
+        <input type="file" accept="image/*" capture="environment" id="ai-photo-input" style="display:none;" />
+      `;
+      document.getElementById("ai-photo-input").addEventListener("change", onPhotoChosen);
+      document.getElementById("ai-photo-change-btn").addEventListener("click", () => {
+        document.getElementById("ai-photo-input").click();
+      });
+    }
+
+    async function onPhotoChosen(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      try {
+        selectedPhotoDataUrl = await resizeImage(file);
+        renderPhotoPreview(selectedPhotoDataUrl);
+        document.getElementById("ai-analyze-btn").disabled = false;
+      } catch (err) {
+        showToast("No pudimos procesar esa imagen, probá con otra.");
+      }
+    }
+
+    function renderResult({ resultado, demo }) {
+      const section = document.getElementById("ai-result-section");
+      section.style.display = "block";
+      section.innerHTML = `
+        <div class="section-card ai-result-card">
+          ${demo ? `<div class="ai-demo-tag">⚠️ Resultado de ejemplo (demo)</div>` : ""}
+          <div class="ai-result-text">${resultado}</div>
+          <a href="veterinarias.html" class="cp-btn cp-btn--outline-navy" style="text-decoration:none;text-align:center;">Buscar veterinaria cercana</a>
+        </div>
+      `;
+      section.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    (async () => {
+      const user = await requireAuth();
+      if (!user) return;
+      await renderBottomNav(); // ninguna de las 4 secciones principales: se muestra sin marcar ninguna activa
+
+      const pets = await getMisMascotas();
+      const select = document.getElementById("ai-pet-select");
+      select.innerHTML =
+        `<option value="">Prefiero no decirlo</option>` +
+        pets.map((p) => `<option value="${p.id}" data-nombre="${p.nombre}" data-especie="${p.especie || ""}">${p.nombre}</option>`).join("");
+
+      // El <label for="ai-photo-input"> ya abre el selector de archivos solo;
+      // sólo hace falta escuchar cuándo se elige una foto.
+      document.getElementById("ai-photo-input").addEventListener("change", onPhotoChosen);
+
+      document.getElementById("ai-analyze-btn").addEventListener("click", async () => {
+        if (!selectedPhotoDataUrl) return;
+        const btn = document.getElementById("ai-analyze-btn");
+        btn.disabled = true;
+        const section = document.getElementById("ai-result-section");
+        section.style.display = "block";
+        section.innerHTML = `<div class="ai-loading"><div class="ai-spinner"></div>Analizando con IA… puede tardar unos segundos.</div>`;
+
+        const opt = select.options[select.selectedIndex];
+        try {
+          const result = await analizarFotoMascota({
+            fotoBase64: selectedPhotoDataUrl,
+            mascotaNombre: opt?.dataset.nombre || "",
+            mascotaEspecie: opt?.dataset.especie || "",
+          });
+          renderResult(result);
+        } catch (err) {
+          section.innerHTML = `<div class="cp-banner">No pudimos completar el análisis: ${err.message || "probá de nuevo en un rato"}.</div>`;
+        } finally {
+          btn.disabled = false;
+        }
+      });
+    })();
+  </script>
+  <script type="module" src="js/pwa.js"></script>
+</body>
+</html>

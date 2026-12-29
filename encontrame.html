@@ -193,6 +193,10 @@
       <div class="ef-detail-row" style="border-top:none;"><div class="ef-detail-row__label">Actualizado</div><div class="ef-detail-row__value" id="step-fecha"></div></div>
       <div class="ef-detail-row" id="step-comentario-row"><div class="ef-detail-row__label">Comentario</div><div class="ef-detail-row__value" id="step-comentario"></div></div>
       <div id="step-map"></div>
+      <div class="cp-modal__actions" id="step-mod-actions" style="display:none;gap:8px;">
+        <button type="button" class="cp-btn cp-btn--sm cp-btn--outline-navy" id="step-report-btn" style="width:auto;flex:1;">🚩 Reportar</button>
+        <button type="button" class="cp-btn cp-btn--sm cp-btn--coral" id="step-block-btn" style="width:auto;flex:1;">🚫 Bloquear</button>
+      </div>
       <div class="cp-modal__actions">
         <button type="button" class="cp-btn cp-btn--outline-navy" id="step-close">Cerrar</button>
       </div>
@@ -255,7 +259,7 @@
   <script type="module">
     import { requireAuth } from "./js/auth-guard.js";
     import { renderTopbar, renderBottomNav, showToast } from "./js/ui.js";
-    import { getEncontramePosts, setPostStatus, addLocationUpdate, reportContent, getCurrentUser } from "./js/store.js";
+    import { getEncontramePosts, setPostStatus, addLocationUpdate, reportContent, getCurrentUser, getBlockedUsers, blockUser } from "./js/store.js";
 
     let map, markersLayer, mapReady = false;
     let currentEstado = "perdida";
@@ -263,6 +267,8 @@
     let currentSearch = "";
     let currentUser = null;
     let currentReportPostId = null;
+    let currentReportUpdate = null; // { postId, update } cuando se reporta/bloquea un aporte puntual de "Mis pasos"
+    let blockedUids = []; // usuarios bloqueados por mí: sus aportes a "Mis pasos" se ocultan
     let currentPosts = [];
     let allFetchedPosts = [];
 
@@ -374,7 +380,7 @@
             </div>
             <div class="ef-gcard__body">
               <div class="ef-gcard__name">${post.nombreMascota}</div>
-              <div class="ef-gcard__meta">${post.especie || ""}${edadTxt}${post.zona ? " · " + post.zona : ""}${fechaTxt ? "<br>" + fechaTxt : ""}</div>
+              <div class="ef-gcard__meta">${post.especie || ""}${edadTxt}${post.zona ? " · " + post.zona : ""}${fechaTxt ? "<br>Fecha: " + fechaTxt : ""}</div>
               ${post.estado === "perdida" ? `<div class="ef-gcard__hint">Si tenés info, ¡contactanos!</div>` : ""}
             </div>
             <div class="ef-gcard__actions">
@@ -422,7 +428,9 @@
       const post = currentPosts.find((p) => p.id === postId);
       if (!post) return;
       const isOwner = currentUser && post.duenoUid === currentUser.uid;
-      const updates = [...(post.historialUbicaciones || [])].sort((a, b) => new Date(b.fecha) - new Date(a.fecha));
+      const updates = [...(post.historialUbicaciones || [])]
+        .filter((h) => !h.autorUid || !blockedUids.includes(h.autorUid))
+        .sort((a, b) => new Date(b.fecha) - new Date(a.fecha));
       const ultimaZona = updates.length ? (updates[0].comentario || post.zona) : post.zona;
       const ultimaFecha = updates.length ? updates[0].fecha : post.fecha;
 
@@ -529,6 +537,29 @@
       } else {
         comentarioRow.style.display = "none";
       }
+
+      // "Reportar"/"Bloquear" sólo tienen sentido si el aporte lo hizo otra
+      // persona identificada (no se puede bloquear un aporte anónimo ni a
+      // uno mismo).
+      const modActions = document.getElementById("step-mod-actions");
+      const canModerate = update.autorUid && (!currentUser || update.autorUid !== currentUser.uid);
+      modActions.style.display = canModerate ? "flex" : "none";
+      if (canModerate) {
+        document.getElementById("step-report-btn").onclick = async () => {
+          if (!confirm("¿Reportar esta actualización a nuestro equipo?")) return;
+          await reportContent(post.id, "Actualización de ubicación sospechosa/inapropiada", "actualizacion_encontrame");
+          showToast("Gracias, revisamos tu reporte a la brevedad.");
+        };
+        document.getElementById("step-block-btn").onclick = async () => {
+          if (!confirm("¿Bloquear a la persona que envió esta actualización? No vas a volver a ver sus aportes.")) return;
+          await blockUser({ uid: update.autorUid, email: update.autorEmail || "" });
+          blockedUids.push(update.autorUid);
+          document.getElementById("step-modal").classList.remove("is-open");
+          showToast("Usuario bloqueado.");
+          openDetailModal(post.id);
+        };
+      }
+
       document.getElementById("step-modal").classList.add("is-open");
       setTimeout(() => {
         try {
@@ -722,6 +753,7 @@
       const user = await requireAuth();
       if (!user) return;
       currentUser = await getCurrentUser();
+      blockedUids = (await getBlockedUsers()).map((b) => b.uid);
       await renderTopbar();
       await renderBottomNav("encontrame");
       initMap();

@@ -121,6 +121,10 @@
           <span class="account-row__icon">📄</span><span class="account-row__label">Términos y condiciones</span>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>
         </a>
+        <button class="account-row" id="row-blocked">
+          <span class="account-row__icon">🚫</span><span class="account-row__label">Usuarios bloqueados</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>
+        </button>
         <button class="account-row" id="row-pause">
           <span class="account-row__icon">⏸️</span><span class="account-row__label" id="row-pause-label">Pausar cuenta</span>
         </button>
@@ -181,6 +185,21 @@
     </div>
   </div>
 
+  <!-- Modal: usuarios bloqueados -->
+  <div class="cp-modal-overlay" id="blocked-modal">
+    <div class="cp-modal">
+      <div class="cp-modal__title">Usuarios bloqueados</div>
+      <div class="cp-muted" style="font-size:12px;margin-bottom:10px;">
+        No vas a ver los aportes a "Mis pasos" de las personas bloqueadas. Podés desbloquearlas cuando quieras.
+      </div>
+      <div id="blocked-list"></div>
+      <div class="cp-muted" id="blocked-empty" style="font-size:13px;display:none;">No bloqueaste a nadie todavía.</div>
+      <div class="cp-modal__actions">
+        <button type="button" class="cp-btn cp-btn--outline-navy" id="blocked-close">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
   <script type="module">
     import { requireAuth } from "./js/auth-guard.js";
     import { renderTopbar, renderBottomNav, showToast } from "./js/ui.js";
@@ -188,6 +207,7 @@
       logout, deleteAccount, isAccountPaused, setAccountPaused,
       getMisMascotas, addMascota, updateMascota, deleteMascota,
       publishLostPet, setPostStatus,
+      getBlockedUsers, unblockUser,
     } from "./js/store.js";
 
     const PET_COLORS = ["coral", "mint", "navy"];
@@ -371,6 +391,29 @@
     document.getElementById("row-support").addEventListener("click", () => {
       window.location.href = "mailto:soporte@cuidapatas.uy?subject=" + encodeURIComponent("Ayuda con CuidaPatas");
     });
+    async function openBlockedModal() {
+      const blocked = await getBlockedUsers();
+      const list = document.getElementById("blocked-list");
+      document.getElementById("blocked-empty").style.display = blocked.length ? "none" : "block";
+      list.innerHTML = blocked.map((b) => `
+        <div class="account-row" style="padding-left:0;">
+          <span class="account-row__label" style="font-size:14px;">${b.email || "Usuario"}</span>
+          <button type="button" class="cp-btn cp-btn--outline-navy cp-btn--sm" style="width:auto;" data-unblock="${b.uid}">Desbloquear</button>
+        </div>`).join("");
+      list.querySelectorAll("[data-unblock]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          await unblockUser(btn.dataset.unblock);
+          showToast("Usuario desbloqueado.");
+          openBlockedModal();
+        });
+      });
+      document.getElementById("blocked-modal").classList.add("is-open");
+    }
+    document.getElementById("row-blocked").addEventListener("click", openBlockedModal);
+    document.getElementById("blocked-close").addEventListener("click", () => {
+      document.getElementById("blocked-modal").classList.remove("is-open");
+    });
+
     document.getElementById("row-pause").addEventListener("click", async () => {
       const next = !paused;
       const msg = next

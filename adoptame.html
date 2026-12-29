@@ -12,8 +12,14 @@
 <link rel="stylesheet" href="css/tokens.css" />
 <link rel="stylesheet" href="css/components.css" />
 <style>
-  .filters-row { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; }
-  .filters-row::-webkit-scrollbar { display: none; }
+  /* El toggle de vista (grid/lista) queda FUERA de la fila de pills que
+     scrollea horizontalmente: así siempre está visible, aunque "Sexo de
+     mascota" sea una etiqueta larga y las pills no entren todas en una
+     pantalla angosta (si el toggle quedara adentro del scroll, en Figma
+     siempre aparece visible y acá podía quedar oculto hasta scrollear). */
+  .filters-row { display: flex; gap: 8px; align-items: center; }
+  .filters-row__scroll { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; flex: 1; min-width: 0; }
+  .filters-row__scroll::-webkit-scrollbar { display: none; }
   .filter-wrap { position: relative; flex-shrink: 0; }
   .filter-dropdown {
     position: absolute;
@@ -94,33 +100,35 @@
       <h1 class="cp-h1" style="margin-top:0;">Tu Próximo Mejor Amigo</h1>
 
       <div class="filters-row">
-        <div class="filter-wrap">
-          <button class="cp-pill" data-filter="tamano">Tamaño</button>
-          <div class="filter-dropdown" data-dropdown="tamano">
-            <div class="filter-dropdown__label">Selecciona el tamaño</div>
-            <div class="filter-options" data-options="tamano"></div>
+        <div class="filters-row__scroll">
+          <div class="filter-wrap">
+            <button class="cp-pill" data-filter="tamano">Tamaño</button>
+            <div class="filter-dropdown" data-dropdown="tamano">
+              <div class="filter-dropdown__label">Selecciona el tamaño</div>
+              <div class="filter-options" data-options="tamano"></div>
+            </div>
+          </div>
+          <div class="filter-wrap">
+            <button class="cp-pill" data-filter="sexo">Sexo de mascota</button>
+            <div class="filter-dropdown" data-dropdown="sexo">
+              <div class="filter-dropdown__label">Selecciona el sexo</div>
+              <div class="filter-options" data-options="sexo"></div>
+            </div>
+          </div>
+          <div class="filter-wrap">
+            <button class="cp-pill" data-filter="ubicacion">Ubicación</button>
+            <div class="filter-dropdown" data-dropdown="ubicacion">
+              <div class="filter-dropdown__label">Selecciona la ubicación</div>
+              <div class="filter-options" data-options="ubicacion"></div>
+            </div>
           </div>
         </div>
-        <div class="filter-wrap">
-          <button class="cp-pill" data-filter="sexo">Sexo de mascota</button>
-          <div class="filter-dropdown" data-dropdown="sexo">
-            <div class="filter-dropdown__label">Selecciona el sexo</div>
-            <div class="filter-options" data-options="sexo"></div>
-          </div>
-        </div>
-        <div class="filter-wrap">
-          <button class="cp-pill" data-filter="ubicacion">Ubicación</button>
-          <div class="filter-dropdown" data-dropdown="ubicacion">
-            <div class="filter-dropdown__label">Selecciona la ubicación</div>
-            <div class="filter-options" data-options="ubicacion"></div>
-          </div>
-        </div>
-        <button class="cp-pill cp-pill--icon" id="grid-toggle" title="Cambiar vista">
+        <button class="cp-pill cp-pill--icon is-active" id="grid-toggle" title="Cambiar vista">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
         </button>
       </div>
 
-      <div class="pets-list" id="pets-list"></div>
+      <div class="pets-list is-grid" id="pets-list"></div>
       <div class="cp-empty" id="empty-state" style="display:none;">No encontramos mascotas con esos filtros. Probá con otros.</div>
     </div>
 
@@ -177,7 +185,7 @@
       ubicacion: ["Todos", "Montevideo", "Canelones"],
     };
     const activeFilters = { tamano: "Todos", sexo: "Todos", ubicacion: "Todos" };
-    let isGrid = false;
+    let isGrid = true; // Grid por defecto (fiel a Figma); el toggle permite volver a la vista en lista.
     let favorites = [];
     let currentContactPet = null;
     let currentCollabPet = null;
@@ -224,6 +232,7 @@
     document.getElementById("grid-toggle").addEventListener("click", () => {
       isGrid = !isGrid;
       document.getElementById("pets-list").classList.toggle("is-grid", isGrid);
+      document.getElementById("grid-toggle").classList.toggle("is-active", isGrid);
     });
 
     async function loadPets() {
