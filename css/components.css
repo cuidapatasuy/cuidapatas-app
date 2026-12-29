@@ -125,6 +125,44 @@
   color: var(--cp-text-primary);
 }
 .cp-field:focus { border-color: var(--cp-mint); }
+select.cp-field {
+  appearance: none;
+  background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="%236B7684" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>');
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  padding-right: 42px;
+}
+/* Combobox con búsqueda (filtro de departamento con más de 4 opciones) */
+.cp-combobox { position: relative; }
+.cp-combobox__list {
+  display: none;
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  max-height: 240px;
+  overflow-y: auto;
+  background: var(--cp-bg-primary);
+  border-radius: var(--cp-radius-input);
+  box-shadow: var(--cp-shadow-card);
+  z-index: 15;
+  padding: 6px;
+}
+.cp-combobox__list.is-open { display: block; }
+.cp-combobox__item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 10px 12px;
+  border: none;
+  background: none;
+  border-radius: 10px;
+  font-size: 14px;
+  color: var(--cp-text-primary);
+}
+.cp-combobox__item:hover, .cp-combobox__item.is-active { background: var(--cp-mint-tint); }
+.cp-combobox__empty { padding: 10px 12px; font-size: 13px; color: var(--cp-text-secondary); }
+
 .cp-field--on-navy {
   background: rgba(255,255,255,0.95);
   border: none;
